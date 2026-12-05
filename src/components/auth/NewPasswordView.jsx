@@ -29,7 +29,7 @@ export default function NewPasswordView({ onDone }) {
     <main className="flex min-h-screen items-center justify-center bg-[#f7f2ea] px-6">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4">
         <h1 className="font-serif text-3xl text-[#121212]">Crea tu contraseña nueva</h1>
-        <p className="text-[15px] text-[#5a534a]">La usarás para entrar por “Soy del salón”.</p>
+        <p className="text-[15px] text-[#5a534a]">La usarás para entrar al acceso del equipo con tu correo.</p>
         <label className="block text-sm font-semibold text-[#121212]">
           Contraseña nueva
           <input
