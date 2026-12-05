@@ -5,6 +5,7 @@ import { buildCardUrl } from '../../utils/cardLinks'
 import { CARD_FINISHES, finishStyle, getFinish, flameLevel, getCutStreak } from '../../utils/cardStyle'
 import GoldFlame from '../effects/GoldFlame'
 import BrandMark from '../brand/BrandMark'
+import WelcomeWallet from './WelcomeWallet'
 import { parseCardScan } from '../../utils/cardLinks'
 import GoldDust from '../effects/GoldDust'
 
@@ -548,6 +549,7 @@ export default function ClientHome({
         </section>
       )}
 
+      {!needsPhone && customer && <WelcomeWallet name={greetName} points={customer.total_points} />}
       {needsPhone && (
         <div role="dialog" aria-modal="true" aria-labelledby="contact-title" className="quick-charge">
           <form onSubmit={saveContact} className="quick-charge__panel space-y-4 text-left">

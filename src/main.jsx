@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import WireframePrototype from './components/prototype/WireframePrototype.jsx'
 import DesktopModeHint from './components/layout/DesktopModeHint.jsx'
+import { captureInstallPrompt } from './utils/installPrompt'
 import './index.css'
 
 // Si se publicó una versión nueva mientras la app estaba abierta, los módulos
@@ -27,6 +28,8 @@ window.addEventListener('load', () => {
     }
   }, 10000)
 })
+
+captureInstallPrompt()
 
 const isWireframeRoute = window.location.pathname === '/wireframe'
 

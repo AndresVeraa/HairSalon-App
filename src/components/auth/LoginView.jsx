@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Mail, Nfc, QrCode, ScanLine } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, Gift, Mail, Nfc, QrCode, ScanLine, Scissors } from 'lucide-react'
 import { createCustomerToken } from '../../utils/customerTokens'
 import { maskCardToken, parseCardScan } from '../../utils/cardLinks'
 import { requestPasswordReset } from '../../services/authService'
 import GoldDust from '../effects/GoldDust'
 import BrandMark from '../brand/BrandMark'
+import Onboarding from './Onboarding'
+import { tourDone } from '../../utils/tour'
 
 const QrScanner = lazy(() => import('../loyalty/QrScanner'))
 
@@ -57,6 +59,9 @@ export default function LoginView({
 }) {
   const initialStep = adminOnly ? 'staff' : initialCardToken ? 'card' : enrollmentMode ? 'create' : 'start'
   const [step, setStep] = useState(initialStep)
+  const [showTour, setShowTour] = useState(
+    () => !adminOnly && !initialCardToken && !enrollmentMode && !checkinMode && !tourDone(),
+  )
   const [cardToken, setCardToken] = useState(initialCardToken)
   const [newCardToken] = useState(() => createCustomerToken())
   const [name, setName] = useState('')
@@ -222,7 +227,7 @@ export default function LoginView({
             <Mail size={20} /> Ya tengo Wallet: entrar
           </button>
           <button type="button" className={secondaryButton} onClick={() => goTo('create')}>
-            Crear mi tarjeta
+            Crear mi Wallet
           </button>
         </div>
         {noticeBox}
@@ -231,27 +236,47 @@ export default function LoginView({
   } else if (step === 'start') {
     panel = (
       <>
-        {heading('Tu tarjeta es tu llave')}
+        {heading('Tu Wallet de Hair Style')}
         <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
-          Escanéala para ver tus puntos y pedir cita. En este teléfono solo tendrás que confirmar tu correo una vez.
+          Es tu tarjeta de cliente en el celular. <strong className="text-[#121212]">La creas una sola vez</strong> con
+          tu correo y ahí se guardan los sellos y puntos que ganas en cada servicio, para cambiarlos por premios.
         </p>
-        <div className="mt-7 space-y-3">
-          <button type="button" className={primaryButton} onClick={() => goTo('scan')}>
-            <ScanLine size={22} /> Escanear mi tarjeta
+        <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-bold leading-tight text-[#5a534a]">
+          <li className="rounded-2xl bg-white px-2 py-3">
+            <Scissors size={18} className="mx-auto mb-1 text-[#8b5e3c]" aria-hidden="true" />4 sellos y el 5.º corte a
+            mitad
+          </li>
+          <li className="rounded-2xl bg-white px-2 py-3">
+            <Gift size={18} className="mx-auto mb-1 text-[#8b5e3c]" aria-hidden="true" />
+            Puntos por premios
+          </li>
+          <li className="rounded-2xl bg-white px-2 py-3">
+            <CalendarCheck size={18} className="mx-auto mb-1 text-[#8b5e3c]" aria-hidden="true" />
+            Citas desde el celular
+          </li>
+        </ul>
+        <div className="mt-6 space-y-3">
+          <button type="button" className={primaryButton} onClick={() => goTo('create')}>
+            Crear mi Wallet
           </button>
-          {nfcSupported() && (
-            <button type="button" className={secondaryButton} onClick={readNfc}>
-              <Nfc size={22} /> {nfcReading ? 'Acerca la tarjeta al teléfono…' : 'Acercar mi tarjeta'}
-            </button>
-          )}
+          <button type="button" className={secondaryButton} onClick={() => goTo('email')}>
+            <Mail size={20} /> Ya tengo Wallet: entrar con mi correo
+          </button>
         </div>
         {noticeBox}
-        <div className="mt-6 flex flex-col gap-1 border-t border-[#121212]/10 pt-5">
-          <button type="button" className={textButton} onClick={() => goTo('email')}>
-            Ya tengo mi Wallet: entrar con mi correo
+        <div className="mt-5 flex flex-col gap-1 border-t border-[#121212]/10 pt-4">
+          <button type="button" className={textButton} onClick={() => goTo('scan')}>
+            <ScanLine size={16} className="mr-1.5 inline" aria-hidden="true" />
+            Me dieron una tarjeta en el salón: escanearla
           </button>
-          <button type="button" className={textButton} onClick={() => goTo('create')}>
-            Aún no tengo tarjeta: crearla ahora
+          {nfcSupported() && (
+            <button type="button" className={textButton} onClick={readNfc}>
+              <Nfc size={16} className="mr-1.5 inline" aria-hidden="true" />
+              {nfcReading ? 'Acerca la tarjeta al teléfono…' : 'Tengo tarjeta NFC: acercarla'}
+            </button>
+          )}
+          <button type="button" className={textButton} onClick={() => setShowTour(true)}>
+            ¿Cómo funciona? Ver el recorrido
           </button>
         </div>
       </>
@@ -261,7 +286,10 @@ export default function LoginView({
       <>
         {back()}
         {heading('Escanea tu tarjeta')}
-        <p className="mt-2 text-[15px] text-[#5a534a]">Apunta la cámara al código QR del reverso de tu tarjeta.</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
+          Apunta la cámara al QR de la tarjeta que te dieron en el salón. Así la conectamos con tu Wallet: solo se hace
+          una vez en este celular.
+        </p>
         <div className="mt-5 overflow-hidden rounded-2xl border border-[#121212]/10 bg-white p-2">
           <Suspense fallback={<p className="p-4 text-sm text-[#5a534a]">Abriendo la cámara…</p>}>
             <QrScanner onScan={handleScan} onError={() => {}} />
@@ -276,9 +304,11 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Tarjeta reconocida')}
+        {heading('Activemos tu Wallet')}
         <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
-          Escribe el correo registrado en tu tarjeta {maskCardToken(cardToken)}. Te enviaremos un enlace para entrar.
+          Reconocimos tu tarjeta {maskCardToken(cardToken)}. Escribe el correo que diste en el salón: te llega un enlace
+          y, al abrirlo, tu Wallet queda activa en este celular con tus sellos y puntos.{' '}
+          <strong className="text-[#121212]">Solo se hace una vez.</strong>
         </p>
         <form
           className="mt-6"
@@ -340,9 +370,10 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Crea tu tarjeta')}
+        {heading('Crea tu Wallet')}
         <p className="mt-2 text-[15px] text-[#5a534a]">
-          Recibe puntos en cada visita y pide tus citas desde el teléfono. Empiezas con 10 puntos de bienvenida.
+          Solo la creas una vez. Ganas sellos y puntos en cada servicio, pides tus citas desde el celular y empiezas con
+          10 puntos de bienvenida.
         </p>
         <form
           className="mt-6 space-y-4"
@@ -401,7 +432,7 @@ export default function LoginView({
             />
           </label>
           <button type="submit" disabled={sending || loading} className={primaryButton}>
-            {sending ? 'Creando…' : 'Crear mi tarjeta'}
+            {sending ? 'Creando…' : 'Crear mi Wallet'}
           </button>
         </form>
         {clientProblem}
@@ -412,8 +443,9 @@ export default function LoginView({
       <>
         {heading('Revisa tu correo')}
         <p className="mt-3 text-[15px] leading-relaxed text-[#5a534a]">
-          Enviamos un enlace a <strong className="text-[#121212]">{sentTo}</strong>. Ábrelo en este mismo teléfono para
-          entrar. Puede tardar un par de minutos; revisa también la carpeta de spam.
+          Enviamos un enlace a <strong className="text-[#121212]">{sentTo}</strong>. Ábrelo{' '}
+          <strong className="text-[#121212]">en este mismo celular</strong>: te lleva directo a tu Wallet y queda
+          guardada, no tendrás que repetir esto. Puede tardar un par de minutos; revisa también la carpeta de spam.
         </p>
         <div className="mt-6 space-y-3">
           <button type="button" disabled={sending} className={secondaryButton} onClick={() => sendLink(lastRequest)}>
@@ -510,6 +542,19 @@ export default function LoginView({
 
   return (
     <main className="access-screen">
+      {showTour && (
+        <Onboarding
+          onClose={() => setShowTour(false)}
+          onCreate={() => {
+            setShowTour(false)
+            goTo('create')
+          }}
+          onLogin={() => {
+            setShowTour(false)
+            goTo('email')
+          }}
+        />
+      )}
       <section className="access-hero relative overflow-hidden">
         <GoldDust shape={dustShape} />
         <div
