@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import WireframePrototype from './components/prototype/WireframePrototype.jsx'
+import DesktopModeHint from './components/layout/DesktopModeHint.jsx'
 import './index.css'
 
 // Si se publicó una versión nueva mientras la app estaba abierta, los módulos
@@ -32,5 +33,6 @@ const isWireframeRoute = window.location.pathname === '/wireframe'
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {isWireframeRoute ? <WireframePrototype /> : <App />}
+    <DesktopModeHint />
   </React.StrictMode>,
 )
