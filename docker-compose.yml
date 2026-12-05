@@ -1,0 +1,25 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Docker Compose lee estas variables del archivo .env de esta carpeta
+      # (o del entorno) y las pasa como build args. .env no entra en la imagen.
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?Define VITE_SUPABASE_URL en .env}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?Define VITE_SUPABASE_ANON_KEY en .env}
+        VITE_ENABLE_LOCAL_DEMO: "false"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    networks:
+      - hairsalon-web
+
+networks:
+  hairsalon-web:
+    driver: bridge
