@@ -14,3 +14,19 @@ export const markTourDone = () => {
     /* sin almacenamiento */
   }
 }
+
+// Guía paso a paso dentro de la app del cliente (después de iniciar sesión).
+export const clientGuideDone = () => {
+  try {
+    return window.localStorage.getItem('hairstyle_client_guide_done') === '1'
+  } catch {
+    return true
+  }
+}
+export const welcomeSeen = () => {
+  try {
+    return window.localStorage.getItem('hairstyle_welcome_done') === '1'
+  } catch {
+    return true
+  }
+}

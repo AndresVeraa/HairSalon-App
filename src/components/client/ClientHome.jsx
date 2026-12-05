@@ -1,11 +1,25 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { CalendarDays, Check, Flame, Gift, History, Nfc, Palette, RotateCw, ScanLine, X } from 'lucide-react'
+import {
+  CalendarDays,
+  Check,
+  Flame,
+  Gift,
+  HelpCircle,
+  History,
+  Nfc,
+  Palette,
+  RotateCw,
+  ScanLine,
+  X,
+} from 'lucide-react'
 import QRCode from 'qrcode'
 import { buildCardUrl } from '../../utils/cardLinks'
 import { CARD_FINISHES, finishStyle, getFinish, flameLevel, getCutStreak } from '../../utils/cardStyle'
 import GoldFlame from '../effects/GoldFlame'
 import BrandMark from '../brand/BrandMark'
 import WelcomeWallet from './WelcomeWallet'
+import ClientGuide from './ClientGuide'
+import { clientGuideDone, welcomeSeen } from '../../utils/tour'
 import { parseCardScan } from '../../utils/cardLinks'
 import GoldDust from '../effects/GoldDust'
 
@@ -158,6 +172,20 @@ export default function ClientHome({
     }
   }
   const needsPhone = Boolean(onSaveContact) && customer && !customer.phone
+  const [guideOpen, setGuideOpen] = useState(false)
+  const openGuide = () => {
+    setTab('tarjeta')
+    setScanning(false)
+    window.setTimeout(() => setGuideOpen(true), 250)
+  }
+  // Clientes que ya vieron la bienvenida pero no la guía: se muestra una vez al entrar.
+  useEffect(() => {
+    if (!customer || needsPhone || !welcomeSeen() || clientGuideDone()) return undefined
+    const timer = window.setTimeout(() => setGuideOpen(true), 900)
+    return () => window.clearTimeout(timer)
+    // solo al cargar la tarjeta
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(customer), needsPhone])
 
   const handleRaw = (raw, source) => {
     const result = parseCardScan(raw, window.location.origin)
@@ -248,7 +276,7 @@ export default function ClientHome({
         </div>
       )}
 
-      <nav aria-label="Mi cuenta" className="grid grid-cols-4 gap-1 rounded-full bg-[#121212] p-1">
+      <nav data-guide="tabs" aria-label="Mi cuenta" className="grid grid-cols-4 gap-1 rounded-full bg-[#121212] p-1">
         {TABS.map(({ id, label, ...rest }) => {
           const TabIcon = rest.Icon
           return (
@@ -270,12 +298,21 @@ export default function ClientHome({
 
       {tab === 'tarjeta' && (
         <section className="client-hero relative overflow-hidden" aria-label="Mi tarjeta">
-          <p className="text-[15px] text-[#b9ae9c]">
-            Hola, <span className="font-bold text-[#f7f2ea]">{greetName}</span>
-          </p>
+          <div className="flex w-full items-center justify-between gap-2">
+            <p className="text-[15px] text-[#b9ae9c]">
+              Hola, <span className="font-bold text-[#f7f2ea]">{greetName}</span>
+            </p>
+            <button
+              type="button"
+              onClick={openGuide}
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-[#e4c88a]/30 px-3 text-xs font-bold text-[#e4c88a]"
+            >
+              <HelpCircle size={15} aria-hidden="true" /> ¿Cómo se usa?
+            </button>
+          </div>
           <div className="relative flex w-full justify-center py-6">
             <GoldDust shape="ring" density={0.5} />
-            <div className="card3d relative z-10" style={finishStyle(finish)}>
+            <div data-guide="card" className="card3d relative z-10" style={finishStyle(finish)}>
               <button
                 type="button"
                 onClick={() => setFlipped((value) => !value)}
@@ -356,6 +393,7 @@ export default function ClientHome({
           <div className="relative z-10 -mt-3 flex w-full flex-col items-center gap-3">
             <button
               type="button"
+              data-guide="personalize"
               aria-expanded={picking}
               onClick={() => setPicking((value) => !value)}
               className="flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-[#b9ae9c]"
@@ -425,7 +463,10 @@ export default function ClientHome({
               </p>
             )}
           </div>
-          <div className="client-streak rise-in relative z-10 flex w-full items-center gap-3 rounded-2xl border border-[#e4c88a]/20 bg-[#1d1b18] px-3 py-2">
+          <div
+            data-guide="streak"
+            className="client-streak rise-in relative z-10 flex w-full items-center gap-3 rounded-2xl border border-[#e4c88a]/20 bg-[#1d1b18] px-3 py-2"
+          >
             {level ? (
               <GoldFlame level={level} width={48} height={60} className="shrink-0" />
             ) : (
@@ -493,6 +534,7 @@ export default function ClientHome({
           <div className="rise-in rise-in--2 relative z-10 flex w-full flex-col gap-3">
             <button
               type="button"
+              data-guide="book"
               onClick={() => setTab('agendar')}
               className="flex h-[58px] items-center justify-center gap-2.5 rounded-2xl bg-[#e4c88a] text-[17px] font-extrabold text-[#121212]"
             >
@@ -500,6 +542,7 @@ export default function ClientHome({
             </button>
             <button
               type="button"
+              data-guide="scan"
               onClick={() => {
                 setScanNotice('')
                 setScanning((value) => !value)
@@ -533,7 +576,10 @@ export default function ClientHome({
               {scanNotice}
             </p>
           )}
-          <div className="flex w-full items-center justify-between rounded-2xl border border-[#e4c88a]/20 bg-[#1d1b18] p-4">
+          <div
+            data-guide="points"
+            className="flex w-full items-center justify-between rounded-2xl border border-[#e4c88a]/20 bg-[#1d1b18] p-4"
+          >
             <span>
               <span className="block text-sm text-[#b9ae9c]">Tus puntos</span>
               <span className="text-2xl font-extrabold text-[#e4c88a]">{customer?.total_points || 0}</span>
@@ -549,7 +595,16 @@ export default function ClientHome({
         </section>
       )}
 
-      {!needsPhone && customer && <WelcomeWallet name={greetName} points={customer.total_points} />}
+      {!needsPhone && customer && (
+        <WelcomeWallet
+          name={greetName}
+          points={customer.total_points}
+          onClose={() => {
+            if (!clientGuideDone()) openGuide()
+          }}
+        />
+      )}
+      {guideOpen && <ClientGuide onClose={() => setGuideOpen(false)} />}
       {needsPhone && (
         <div role="dialog" aria-modal="true" aria-labelledby="contact-title" className="quick-charge">
           <form onSubmit={saveContact} className="quick-charge__panel space-y-4 text-left">
@@ -599,7 +654,7 @@ export default function ClientHome({
         </div>
       )}
       {tab === 'tarjeta' && installHint}
-      {tab === 'tarjeta' && appointments}
+      {tab === 'tarjeta' && appointments && <div data-guide="appointments">{appointments}</div>}
       {tab === 'agendar' && booking}
       {tab === 'premios' && rewards}
       {tab === 'historial' && (

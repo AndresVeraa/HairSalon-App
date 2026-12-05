@@ -16,7 +16,7 @@ const seen = () => {
 
 // Se muestra una vez, justo después de confirmar el correo: la Wallet ya está
 // lista y se invita a instalar la app en el inicio del celular.
-export default function WelcomeWallet({ name = '', points = 0 }) {
+export default function WelcomeWallet({ name = '', points = 0, onClose }) {
   const [open, setOpen] = useState(() => !seen())
   if (!open) return null
   const close = () => {
@@ -26,6 +26,7 @@ export default function WelcomeWallet({ name = '', points = 0 }) {
       /* sin almacenamiento */
     }
     setOpen(false)
+    onClose?.()
   }
   const installed = isStandalone()
   return (

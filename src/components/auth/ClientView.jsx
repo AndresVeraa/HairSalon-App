@@ -9,7 +9,7 @@ export default function ClientView({ onRoleChange, children, authenticated = fal
         <BrandLockup />
         {authenticated ? (
           <div className="flex items-center gap-2">
-            {bell}
+            <span data-guide="bell">{bell}</span>
             <button
               type="button"
               onClick={() => onRoleChange('logout')}
