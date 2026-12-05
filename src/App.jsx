@@ -94,6 +94,7 @@ const NotificationBell = lazy(() => import('./components/notifications/Notificat
 const ArrivalsQueue = lazy(() => import('./components/checkin/ArrivalsQueue'))
 const AdminToday = lazy(() => import('./components/admin/AdminToday'))
 const QuickCharge = lazy(() => import('./components/checkin/QuickCharge'))
+const AdminGuide = lazy(() => import('./components/admin/AdminGuide'))
 const PENDING_CHECKIN_KEY = 'hairstyle_pending_checkin'
 const RECOVERY_IN_URL = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
 const ClientAppointmentForm = lazy(() => import('./components/client/ClientAppointmentForm'))
@@ -111,6 +112,7 @@ export default function App() {
   const [staffAccounts, setStaffAccounts] = useState({})
   const [clientTab, setClientTab] = useState(null)
   const [quickCharge, setQuickCharge] = useState(null) // { scan, customerId }
+  const [adminGuide, setAdminGuide] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(RECOVERY_IN_URL)
   const [searchTerm, setSearchTerm] = useState('')
   const [editingService, setEditingService] = useState(null)
@@ -388,6 +390,27 @@ export default function App() {
     () => staffMembers.find((member) => member.id === profile?.staff_id) || null,
     [staffMembers, profile?.staff_id],
   )
+  // La dueña (o la cuenta general del salón) ve todo; barberos y estilistas, lo suyo.
+  const isManager = !myStaff || Boolean(myStaff.is_owner)
+  useEffect(() => {
+    if (!isManager && view === 'settings') setView('list')
+  }, [isManager, view])
+  // Guía del panel: una vez por celular, la primera vez que entra alguien del equipo.
+  useEffect(() => {
+    if (profile?.role !== 'admin') return undefined
+    let done = true
+    try {
+      done = window.localStorage.getItem('hairstyle_admin_guide_done') === '1'
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (done) return undefined
+    const timer = window.setTimeout(() => {
+      setView('list')
+      setAdminGuide(true)
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [profile?.role])
   useEffect(() => {
     if (!isSupabaseConfigured || profile?.role !== 'admin') return undefined
     let active = true
@@ -1051,10 +1074,11 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#121212] px-4 text-center text-[#f7f2ea]">
         <div className="max-w-md rounded-3xl bg-[#1d1d1d] p-8">
-          <h1 className="text-2xl font-black">Perfil sin configurar</h1>
-          <p className="mt-3 text-sm text-[#a59e92]">
-            Tu usuario autenticado todavía no tiene un registro en la tabla profiles. Solicita al administrador que lo
-            configure.
+          <h1 className="font-serif text-3xl font-bold italic">Tu cuenta está creada</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#cfc6b8]">
+            Falta un paso: dile a Luz Marina que te active en <strong>Ajustes › Equipo</strong>, escribiendo el correo{' '}
+            <strong className="text-[#e4c88a]">{session.user?.email}</strong> en tu nombre y tocando “Vincular”. Después
+            cierra sesión y vuelve a entrar.
           </p>
           {authError && <p className="mt-4 text-sm font-bold text-red-300">{authError}</p>}
           <button
@@ -1093,6 +1117,8 @@ export default function App() {
           <div className="space-y-6 animate-in fade-in duration-500">
             <AdminToday
               myName={myStaff?.name || ''}
+              isManager={isManager}
+              onGuide={() => setAdminGuide(true)}
               appointments={appointments}
               cash={cash}
               staff={staff}
@@ -1154,7 +1180,7 @@ export default function App() {
             {isSupabaseConfigured && <PendingRedemptions />}
           </LoyaltyPanel>
         )}
-        {role === 'admin' && view === 'settings' && (
+        {role === 'admin' && view === 'settings' && isManager && (
           <SettingsPanel
             key={JSON.stringify(effectiveSettings) + JSON.stringify(staffAccounts)}
             accounts={staffAccounts}
@@ -1247,7 +1273,7 @@ export default function App() {
         {role === 'admin' && view === 'stats' && (
           <MoneyReport
             myName={myStaff?.name || ''}
-            isOwner={!myStaff || Boolean(myStaff.is_owner)}
+            isOwner={isManager}
             services={report.filteredServices}
             income={report.income}
             dailyData={report.dailyData}
@@ -1270,6 +1296,11 @@ export default function App() {
               }
             }}
           />
+        )}
+        {role === 'admin' && adminGuide && view === 'list' && (
+          <Suspense fallback={null}>
+            <AdminGuide isManager={isManager} onClose={() => setAdminGuide(false)} />
+          </Suspense>
         )}
         {role === 'admin' && quickCharge && (
           <Suspense fallback={null}>
@@ -1407,6 +1438,7 @@ export default function App() {
     <AdminView
       view={view}
       onViewChange={handleViewChange}
+      canManage={isManager}
       onRoleChange={handleRoleChange}
       authenticated={isSupabaseConfigured}
       bell={isSupabaseConfigured ? <NotificationBell forSalon onOpen={() => handleViewChange('appointments')} /> : null}

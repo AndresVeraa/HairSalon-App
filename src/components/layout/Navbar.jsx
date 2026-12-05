@@ -13,11 +13,12 @@ const ADMIN_SECTIONS = [
 const isActive = (view, key) => view === key || (key === 'list' && view === 'add')
 
 // variant "bar": barra inferior fija (celular). variant "side": menú lateral (computador).
-export default function Navbar({ view, onChange, variant = 'bar' }) {
+export default function Navbar({ view, onChange, variant = 'bar', canManage = true }) {
+  const sections = canManage ? ADMIN_SECTIONS : ADMIN_SECTIONS.filter(([key]) => key !== 'settings')
   if (variant === 'side') {
     return (
-      <nav aria-label="Secciones" className="flex flex-col gap-1.5">
-        {ADMIN_SECTIONS.map(([key, Icon, label]) => (
+      <nav data-guide="nav" aria-label="Secciones" className="flex flex-col gap-1.5">
+        {sections.map(([key, Icon, label]) => (
           <button
             type="button"
             key={key}
@@ -36,10 +37,12 @@ export default function Navbar({ view, onChange, variant = 'bar' }) {
   }
   return (
     <nav
+      data-guide="nav"
       aria-label="Secciones"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t border-[#e2d8c8] bg-white px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
+      style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}
+      className="fixed inset-x-0 bottom-0 z-40 grid gap-1 border-t border-[#e2d8c8] bg-white px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
     >
-      {ADMIN_SECTIONS.map(([key, Icon, label]) => (
+      {sections.map(([key, Icon, label]) => (
         <button
           type="button"
           key={key}

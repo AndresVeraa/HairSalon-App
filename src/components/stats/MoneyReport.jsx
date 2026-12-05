@@ -84,7 +84,7 @@ export default function MoneyReport({
     <div className="space-y-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-[32px] font-bold italic leading-tight">{onlyMine ? 'Mi plata' : 'Plata'}</h2>
-        {myName && (
+        {myName && isOwner && (
           <div className="grid grid-cols-2 gap-1 rounded-full bg-[#121212] p-1" role="group" aria-label="Ver">
             <button
               type="button"

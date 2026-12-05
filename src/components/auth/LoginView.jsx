@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, CalendarCheck, Gift, Mail, Nfc, QrCode, ScanLine, Scissors } from 'lucide-react'
 import { createCustomerToken } from '../../utils/customerTokens'
 import { maskCardToken, parseCardScan } from '../../utils/cardLinks'
-import { requestPasswordReset } from '../../services/authService'
+import { requestPasswordReset, signUpStaff } from '../../services/authService'
 import GoldDust from '../effects/GoldDust'
 import BrandMark from '../brand/BrandMark'
 import Onboarding from './Onboarding'
@@ -78,7 +78,6 @@ export default function LoginView({
     const timer = window.setTimeout(() => setDustShape('ring'), 2600)
     return () => window.clearTimeout(timer)
   }, [dustShape])
-  const [staffUnlocked, setStaffUnlocked] = useState(false)
   const secretTaps = useRef({ count: 0, last: 0 })
   const handleSecretTap = () => {
     const now = Date.now()
@@ -87,11 +86,12 @@ export default function LoginView({
     taps.last = now
     if (taps.count >= 4) {
       taps.count = 0
-      setStaffUnlocked(true)
       goTo('staff')
     }
   }
   const [resetState, setResetState] = useState({ status: 'idle', message: '' })
+  const [teamState, setTeamState] = useState({ status: 'idle', message: '' })
+  const [password2, setPassword2] = useState('')
   const [notice, setNotice] = useState('')
   const [sending, setSending] = useState(false)
   const [sentTo, setSentTo] = useState('')
@@ -458,12 +458,105 @@ export default function LoginView({
         {clientProblem}
       </>
     )
+  } else if (step === 'team') {
+    panel = (
+      <>
+        {back('staff')}
+        {heading('Crear mi cuenta del equipo')}
+        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
+          Para barberos y estilistas. Con tu cuenta ves tu agenda, registras tus servicios y llevas tus cuentas. Luz
+          Marina la activa desde Ajustes › Equipo.
+        </p>
+        {teamState.status === 'sent' ? (
+          <p role="status" className="mt-6 rounded-xl bg-[#eef3e6] px-4 py-3 text-sm font-medium text-[#3d5a1e]">
+            {teamState.message}
+          </p>
+        ) : (
+          <form
+            className="mt-6 space-y-4"
+            onSubmit={async (event) => {
+              event.preventDefault()
+              if (password.length < 8) {
+                setTeamState({ status: 'error', message: 'La contraseña debe tener al menos 8 caracteres.' })
+                return
+              }
+              if (password !== password2) {
+                setTeamState({ status: 'error', message: 'Las contraseñas no coinciden.' })
+                return
+              }
+              setTeamState({ status: 'sending', message: '' })
+              try {
+                await signUpStaff({ name, email, password })
+                setTeamState({
+                  status: 'sent',
+                  message: `Listo, ${name.trim() || 'tu cuenta'} quedó creada. 1) Abre el correo que te enviamos a ${email.trim()} y confírmalo. 2) Dile a Luz Marina que te active en Ajustes › Equipo con ese correo. Después entras aquí con tu correo y contraseña.`,
+                })
+              } catch (teamError) {
+                setTeamState({
+                  status: 'error',
+                  message: /registered|already/i.test(teamError.message)
+                    ? 'Ese correo ya tiene una cuenta. Entra con él o usa “¿Olvidaste tu contraseña?”.'
+                    : teamError.message,
+                })
+              }
+            }}
+          >
+            <label className="block text-sm font-semibold text-[#121212]">
+              Tu nombre
+              <input required value={name} onChange={(event) => setName(event.target.value)} className={field} />
+            </label>
+            <label className="block text-sm font-semibold text-[#121212]">
+              Correo
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className={field}
+              />
+            </label>
+            <label className="block text-sm font-semibold text-[#121212]">
+              Contraseña (mínimo 8)
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className={field}
+              />
+            </label>
+            <label className="block text-sm font-semibold text-[#121212]">
+              Repite la contraseña
+              <input
+                type="password"
+                required
+                autoComplete="new-password"
+                value={password2}
+                onChange={(event) => setPassword2(event.target.value)}
+                className={field}
+              />
+            </label>
+            <button type="submit" disabled={teamState.status === 'sending'} className={primaryButton}>
+              {teamState.status === 'sending' ? 'Creando…' : 'Crear mi cuenta'}
+            </button>
+            {teamState.status === 'error' && (
+              <p role="alert" className="rounded-xl bg-[#fbeae6] px-4 py-3 text-sm font-medium text-[#8a2a1b]">
+                {teamState.message}
+              </p>
+            )}
+          </form>
+        )}
+      </>
+    )
   } else {
     panel = (
       <>
         {!adminOnly && back()}
-        {heading('Acceso del salón')}
-        <p className="mt-2 text-[15px] text-[#5a534a]">Para recepción y administración.</p>
+        {heading('Acceso del equipo')}
+        <p className="mt-2 text-[15px] text-[#5a534a]">Para la dueña, barberos y estilistas de Hair Style.</p>
         <form
           className="mt-6 space-y-4"
           onSubmit={(event) => {
@@ -523,6 +616,9 @@ export default function LoginView({
         >
           {resetState.status === 'sending' ? 'Enviando…' : '¿Olvidaste tu contraseña?'}
         </button>
+        <button type="button" className={`${textButton} block`} onClick={() => goTo('team')}>
+          Soy nuevo en el equipo: crear mi cuenta
+        </button>
         {resetState.message && (
           <p
             role="status"
@@ -565,18 +661,7 @@ export default function LoginView({
         </div>
       </section>
       <section className="access-sheet">
-        <div className="rise-in mx-auto w-full max-w-sm">
-          {panel}
-          {!adminOnly && staffUnlocked && step !== 'staff' && (
-            <button
-              type="button"
-              onClick={() => goTo('staff')}
-              className="mt-10 text-sm text-[#5a534a] underline-offset-4 hover:text-[#121212] hover:underline"
-            >
-              Soy del salón
-            </button>
-          )}
-        </div>
+        <div className="rise-in mx-auto w-full max-w-sm">{panel}</div>
       </section>
     </main>
   )

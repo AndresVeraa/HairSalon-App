@@ -5,7 +5,15 @@ import RoleSwitcher from './RoleSwitcher'
 
 // Celular: barra superior corta + barra inferior con 5 secciones.
 // Computador: menú lateral oscuro + contenido.
-export default function AdminView({ view, onViewChange, onRoleChange, children, authenticated = false, bell = null }) {
+export default function AdminView({
+  view,
+  onViewChange,
+  onRoleChange,
+  children,
+  authenticated = false,
+  bell = null,
+  canManage = true,
+}) {
   const logout = authenticated ? (
     <button
       type="button"
@@ -24,9 +32,11 @@ export default function AdminView({ view, onViewChange, onRoleChange, children, 
       <aside className="hidden w-60 shrink-0 flex-col bg-[#121212] px-4 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="mb-7 flex items-center justify-between px-2">
           <BrandLockup size={36} textClass="text-[22px]" />
-          <div className="hidden lg:block">{bell}</div>
+          <div className="hidden lg:block" data-guide="bell">
+            {bell}
+          </div>
         </div>
-        <Navbar view={view} onChange={onViewChange} variant="side" />
+        <Navbar view={view} onChange={onViewChange} variant="side" canManage={canManage} />
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 px-2">
           <span className="text-xs text-[#b9ae9c]">Salón &amp; Barbería</span>
           {logout}
@@ -36,13 +46,13 @@ export default function AdminView({ view, onViewChange, onRoleChange, children, 
         <header className="flex items-center justify-between bg-[#121212] px-5 py-3 lg:hidden">
           <BrandLockup />
           <div className="flex items-center gap-2">
-            {bell}
+            <span data-guide="bell">{bell}</span>
             {logout}
           </div>
         </header>
         <main className="mx-auto max-w-5xl px-4 pb-28 pt-5 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
       </div>
-      <Navbar view={view} onChange={onViewChange} />
+      <Navbar view={view} onChange={onViewChange} canManage={canManage} />
     </div>
   )
 }

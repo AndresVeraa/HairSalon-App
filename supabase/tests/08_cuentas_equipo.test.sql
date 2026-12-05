@@ -38,5 +38,15 @@ reset role;
 do $$ begin
   if (select role from public.profiles where id = '00000000-0000-0000-0000-0000000008b1') <> 'admin' then raise exception 'FALLO: la cuenta no quedó admin'; end if;
 end $$;
+-- Un barbero enlazado (no dueño) no puede activar cuentas.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000008a1');
+select public.link_staff_account('88888888-0000-0000-0000-0000000000b1', 'barbero8@salon.co');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000008b1');
+do $$ begin
+  perform public.link_staff_account('88888888-0000-0000-0000-0000000000b1', '');
+  raise exception 'FALLO: un barbero activó cuentas';
+exception when others then if sqlerrm like 'FALLO%' then raise; end if; end $$;
+reset role;
 rollback;
 select 'OK: cuentas del equipo enlazadas' as resultado;

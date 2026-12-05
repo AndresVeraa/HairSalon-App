@@ -61,6 +61,7 @@ Ejecuta en el SQL Editor de Supabase, en este orden:
 21. `supabase/migrations/20261205090000_card_finish.sql` (acabado personalizable de la tarjeta del cliente)
 22. `supabase/migrations/20261205120000_phone_required_alias.sql` (celular obligatorio y alias único del cliente)
 23. `supabase/migrations/20261205140000_personal_card_policy.sql` (tarjeta personal: un sello por día, tope de puntos, 50% con el cliente presente y alertas)
+24. `supabase/migrations/20261205160000_team_accounts.sql` (cuentas del equipo: solo la dueña activa cuentas)
 
 ### Datos reales del salón
 

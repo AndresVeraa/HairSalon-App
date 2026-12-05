@@ -49,6 +49,18 @@ export async function createEnrollmentInvitation({
   return data
 }
 
+// Cuenta nueva del equipo (barbero o estilista). Queda sin permisos hasta que la
+// dueña la enlace en Ajustes › Equipo.
+export async function signUpStaff({ name, email, password }) {
+  const client = requireSupabase()
+  const { error } = await client.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+    options: { emailRedirectTo: window.location.origin, data: { full_name: name?.trim() || '', team: true } },
+  })
+  if (error) throw error
+}
+
 export async function requestPasswordReset(email) {
   const client = requireSupabase()
   const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {

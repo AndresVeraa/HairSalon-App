@@ -1,4 +1,4 @@
-import { CalendarDays, Plus, ScanLine } from 'lucide-react'
+import { CalendarDays, HelpCircle, Plus, ScanLine } from 'lucide-react'
 import { BUSINESS_TIME_ZONE, getBusinessDateKey } from '../../utils/businessTime'
 
 const money = (value) =>
@@ -25,6 +25,8 @@ export default function AdminToday({
   onRegister,
   onScanCard,
   myName = '',
+  isManager = true,
+  onGuide,
 }) {
   const todayKey = getBusinessDateKey()
   const today = appointments
@@ -34,13 +36,26 @@ export default function AdminToday({
     )
     .sort((a, b) => new Date(a.date || a.appointment_date) - new Date(b.date || b.appointment_date))
   const pending = appointments.filter((item) => item.status === 'Pendiente').length
-  const served = cash?.services?.length || 0
+  const mine = staff.find((member) => member.name === myName)
+  const served = isManager ? cash?.services?.length || 0 : mine?.count || 0
+  const team = isManager ? staff : staff.filter((member) => member.name === myName)
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-[#5a534a] first-letter:uppercase">{todayLabel()}</p>
+          <p className="flex items-center gap-2 text-sm font-bold text-[#5a534a]">
+            <span className="first-letter:uppercase">{todayLabel()}</span>
+            {onGuide && (
+              <button
+                type="button"
+                onClick={onGuide}
+                className="flex min-h-9 items-center gap-1 rounded-full border border-[#cbbfa9] px-2.5 text-xs font-bold text-[#8b5e3c]"
+              >
+                <HelpCircle size={14} aria-hidden="true" /> ¿Cómo se usa?
+              </button>
+            )}
+          </p>
           <h1 className="font-serif text-[32px] font-bold italic leading-tight lg:text-[40px]">
             {myName ? `Hola, ${myName}` : 'Hoy en el salón'}
           </h1>
@@ -49,6 +64,7 @@ export default function AdminToday({
           {onScanCard && (
             <button
               type="button"
+              data-guide="scan-card"
               onClick={onScanCard}
               className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-[#121212] px-5 text-base font-extrabold text-[#e4c88a]"
             >
@@ -57,6 +73,7 @@ export default function AdminToday({
           )}
           <button
             type="button"
+            data-guide="register"
             onClick={onRegister}
             className="flex h-14 items-center justify-center gap-1.5 rounded-2xl border border-[#cbbfa9] bg-white px-4 text-sm font-extrabold"
           >
@@ -66,10 +83,12 @@ export default function AdminToday({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr] lg:items-start">
-        <div className="space-y-5 lg:order-2">{arrivals}</div>
+        <div data-guide="arrivals" className="space-y-5 lg:order-2">
+          {arrivals}
+        </div>
 
         <div className="space-y-5 lg:order-1">
-          <section aria-labelledby="hoy-agenda">
+          <section data-guide="agenda" aria-labelledby="hoy-agenda">
             <div className="flex items-baseline justify-between">
               <h2 id="hoy-agenda" className="font-sans text-[17px] font-extrabold">
                 Agenda
@@ -119,27 +138,35 @@ export default function AdminToday({
             )}
           </section>
 
-          <section className="grid grid-cols-2 gap-3" aria-label="Resumen de hoy">
+          <section data-guide="summary" className="grid grid-cols-2 gap-3" aria-label="Resumen de hoy">
             <div className="rounded-[20px] border border-[#e2d8c8] bg-white p-4">
               <p className="text-[13px] font-bold text-[#5a534a]">Atendidos</p>
               <p className="mt-1 text-[34px] font-extrabold leading-none">{served}</p>
             </div>
             <div className="rounded-[20px] bg-[#121212] p-4 text-[#f7f2ea]">
-              <p className="text-[13px] font-bold text-[#b9ae9c]">Ganado hoy</p>
-              <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#e4c88a]">{money(cash?.total)}</p>
+              <p className="text-[13px] font-bold text-[#b9ae9c]">{isManager ? 'Ganado hoy' : 'Lo tuyo hoy'}</p>
+              <p className="mt-1 text-[26px] font-extrabold leading-tight text-[#e4c88a]">
+                {money(isManager ? cash?.total : mine?.commission)}
+              </p>
               <p className="mt-1 text-xs text-[#b9ae9c]">
-                Efectivo {money(cash?.cash)} · Nequi {money(cash?.nequi)}
+                {isManager
+                  ? `Efectivo ${money(cash?.cash)} · Nequi ${money(cash?.nequi)}`
+                  : `Tu parte de ${mine?.count || 0} servicio${mine?.count === 1 ? '' : 's'}`}
               </p>
             </div>
           </section>
 
-          {staff.length > 0 && (
-            <section aria-labelledby="hoy-cada-uno" className="rounded-[20px] border border-[#e2d8c8] bg-white p-4">
+          {team.length > 0 && (
+            <section
+              data-guide="team"
+              aria-labelledby="hoy-cada-uno"
+              className="rounded-[20px] border border-[#e2d8c8] bg-white p-4"
+            >
               <h2 id="hoy-cada-uno" className="font-sans text-[15px] font-extrabold">
-                Lo de cada uno hoy
+                {isManager ? 'Lo de cada uno hoy' : 'Tu nómina de hoy'}
               </h2>
               <ul className="mt-2 divide-y divide-[#efe6d8]">
-                {staff.map((member) => (
+                {team.map((member) => (
                   <li
                     key={member.name}
                     className={`flex items-center gap-3 py-2.5 ${member.name === myName ? '-mx-2 rounded-xl bg-[#f3ede3] px-2' : ''}`}
