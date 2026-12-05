@@ -96,6 +96,25 @@ const AdminToday = lazy(() => import('./components/admin/AdminToday'))
 const QuickCharge = lazy(() => import('./components/checkin/QuickCharge'))
 const AdminGuide = lazy(() => import('./components/admin/AdminGuide'))
 const PENDING_CHECKIN_KEY = 'hairstyle_pending_checkin'
+// Quien entra por el acceso del equipo (con contraseña) no es un cliente:
+// no se intenta activar una Wallet para esa cuenta.
+const TEAM_LOGIN_KEY = 'hairstyle_team_login'
+const setTeamLogin = (value) => {
+  try {
+    if (value) window.localStorage.setItem(TEAM_LOGIN_KEY, '1')
+    else window.localStorage.removeItem(TEAM_LOGIN_KEY)
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+const isTeamSession = (session) => {
+  if (session?.user?.user_metadata?.team) return true
+  try {
+    return window.localStorage.getItem(TEAM_LOGIN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 const RECOVERY_IN_URL = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
 const ClientAppointmentForm = lazy(() => import('./components/client/ClientAppointmentForm'))
 const ClientRewards = lazy(() => import('./components/client/ClientRewards'))
@@ -225,7 +244,10 @@ export default function App() {
         try {
           nextProfile = await getCurrentProfile()
         } catch (error) {
-          if (error.code === 'PGRST116') {
+          if (error.code === 'PGRST116' && isTeamSession(nextSession)) {
+            // Cuenta del equipo sin activar: la dueña la vincula en Ajustes › Equipo.
+            nextProfile = null
+          } else if (error.code === 'PGRST116') {
             await claimPendingEnrollment()
             nextProfile = await getCurrentProfile()
           } else {
@@ -953,6 +975,7 @@ export default function App() {
   const handleLogin = async (credentials) => {
     setAuthError('')
     setAuthLoading(true)
+    setTeamLogin(true)
     try {
       await signIn(credentials)
     } catch (error) {
@@ -964,6 +987,7 @@ export default function App() {
   // mode: 'card' (tarjeta escaneada), 'create' (tarjeta nueva) o 'email' (ya tiene Wallet)
   const handleRequestMagicLink = async ({ mode, token, name, email, phone, alias }) => {
     setClientAuthError('')
+    setTeamLogin(false)
     try {
       if (mode === 'card' || mode === 'create') {
         // La invitación se valida en claim_pending_enrollment cuando el correo
@@ -1074,13 +1098,26 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#121212] px-4 text-center text-[#f7f2ea]">
         <div className="max-w-md rounded-3xl bg-[#1d1d1d] p-8">
-          <h1 className="font-serif text-3xl font-bold italic">Tu cuenta está creada</h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#cfc6b8]">
-            Falta un paso: dile a Luz Marina que te active en <strong>Ajustes › Equipo</strong>, escribiendo el correo{' '}
-            <strong className="text-[#e4c88a]">{session.user?.email}</strong> en tu nombre y tocando “Vincular”. Después
-            cierra sesión y vuelve a entrar.
-          </p>
-          {authError && <p className="mt-4 text-sm font-bold text-red-300">{authError}</p>}
+          {isTeamSession(session) ? (
+            <>
+              <h1 className="font-serif text-3xl font-bold italic">Tu cuenta está creada</h1>
+              <p className="mt-3 text-sm leading-relaxed text-[#cfc6b8]">
+                Falta un paso: dile a Luz Marina que te active en <strong>Ajustes › Equipo</strong>, escribiendo el
+                correo <strong className="text-[#e4c88a]">{session.user?.email}</strong> en tu nombre y tocando
+                “Vincular”. Después cierra sesión y vuelve a entrar.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="font-serif text-3xl font-bold italic">No pudimos abrir tu Wallet</h1>
+              <p className="mt-3 text-sm leading-relaxed text-[#cfc6b8]">
+                El enlace del correo vence a los 30 minutos y sirve una sola vez. Cierra sesión y vuelve a pedirlo con{' '}
+                <strong className="text-[#e4c88a]">{session.user?.email}</strong> desde “Crear mi Wallet” o “Ya tengo
+                Wallet”.
+              </p>
+              {authError && <p className="mt-4 text-sm font-bold text-red-300">{authError}</p>}
+            </>
+          )}
           <button
             type="button"
             onClick={() => handleRoleChange('logout')}
