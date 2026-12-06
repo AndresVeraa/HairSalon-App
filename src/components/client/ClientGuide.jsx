@@ -36,12 +36,7 @@ const STEPS = [
   {
     target: 'tabs',
     title: 'Todo en un toque',
-    text: 'Tarjeta, Agendar, Premios para canjear tus puntos e Historial con todos tus servicios.',
-  },
-  {
-    target: 'appointments',
-    title: 'Tus citas',
-    text: 'Aquí ves tus citas. Puedes pedir cancelarlas o aceptar otra hora si el salón te la propone.',
+    text: 'Tarjeta; Citas, donde ves tus citas arriba (y puedes cancelarlas) y pides una nueva; Premios para canjear tus puntos e Historial con todos tus servicios.',
   },
   {
     target: 'bell',

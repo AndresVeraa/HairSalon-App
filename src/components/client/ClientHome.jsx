@@ -30,7 +30,7 @@ const nfcSupported = () => typeof window !== 'undefined' && 'NDEFReader' in wind
 
 const TABS = [
   { id: 'tarjeta', label: 'Tarjeta', Icon: ScanLine },
-  { id: 'agendar', label: 'Agendar', Icon: CalendarDays },
+  { id: 'agendar', label: 'Citas', Icon: CalendarDays },
   { id: 'premios', label: 'Premios', Icon: Gift },
   { id: 'historial', label: 'Historial', Icon: History },
 ]
@@ -702,8 +702,12 @@ export default function ClientHome({
         </div>
       )}
       {tab === 'tarjeta' && installHint}
-      {tab === 'tarjeta' && appointments && <div data-guide="appointments">{appointments}</div>}
-      {tab === 'agendar' && booking}
+      {tab === 'agendar' && (
+        <div className="space-y-5">
+          {appointments && <div data-guide="appointments">{appointments}</div>}
+          {booking}
+        </div>
+      )}
       {tab === 'premios' && rewards}
       {tab === 'historial' && (
         <section className="rounded-[2rem] bg-[#121212] p-5 text-left text-[#f7f2ea]">
