@@ -693,7 +693,7 @@ select {
 /* Monograma HS: relieve metálico y un destello que lo recorre */
 .brand-mark { position: relative; display: inline-block; flex-shrink: 0; }
 .brand-mark img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(255, 240, 200, 0.25)) drop-shadow(1px 2px 1.5px rgba(0, 0, 0, 0.7)); }
-.brand-mark--shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 250, 230, 0.95) 46%, rgba(255, 255, 255, 1) 50%, rgba(255, 250, 230, 0.95) 54%, transparent 70%) no-repeat; background-size: 250% 100%; background-position: 160% 0; mix-blend-mode: overlay; -webkit-mask: url('/brand/hs-monogram.webp') center / contain no-repeat; mask: url('/brand/hs-monogram.webp') center / contain no-repeat; animation: brand-shine 4.5s ease-in-out infinite; pointer-events: none; }
+.brand-mark--shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 250, 230, 0.95) 46%, rgba(255, 255, 255, 1) 50%, rgba(255, 250, 230, 0.95) 54%, transparent 70%) no-repeat; background-size: 250% 100%; background-position: 160% 0; mix-blend-mode: overlay; -webkit-mask: url('/brand/hs-monogram.webp?v=2') center / contain no-repeat; mask: url('/brand/hs-monogram.webp?v=2') center / contain no-repeat; animation: brand-shine 4.5s ease-in-out infinite; pointer-events: none; }
 @keyframes brand-shine { 0%, 55% { background-position: 160% 0; } 85%, 100% { background-position: -60% 0; } }
 
 /* Altorrelieve: el logo y el nombre se separan de la tarjeta en 3D */
@@ -709,18 +709,19 @@ select {
 .tour__pole { position: absolute; top: 0; bottom: 0; left: 0; width: 6px; background: repeating-linear-gradient(135deg, #e4c88a 0 10px, #121212 10px 20px, #f7f2ea 20px 24px, #121212 24px 34px); opacity: 0.55; background-size: 100% 68px; animation: tour-pole 2.8s linear infinite; }
 @keyframes tour-pole { to { background-position: 0 68px; } }
 .tour__top { display: flex; align-items: center; justify-content: space-between; }
-.tour__skip { min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 1px solid rgba(247, 242, 234, 0.2); font-size: 0.9rem; font-weight: 700; color: #f7f2ea; }
+.tour__skip { min-height: 3rem; padding: 0 1.15rem; border-radius: 999px; border: 1px solid rgba(247, 242, 234, 0.35); font-size: 1.05rem; font-weight: 700; color: #f7f2ea; }
+.tour__count { font-size: 1rem; font-weight: 700; color: #d9cfbf; }
 .tour__slide { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; max-width: 24rem; margin: 0 auto; animation: tour-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes tour-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
-.tour__kicker { margin-top: 2rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #e4c88a; }
-.tour__title { margin-top: 0.6rem; font-family: 'Playfair Display', serif; font-size: 2rem; font-style: italic; font-weight: 700; line-height: 1.15; }
-.tour__text { margin-top: 0.9rem; font-size: 1rem; line-height: 1.55; color: #cfc6b8; }
+.tour__kicker { margin-top: 1.75rem; font-size: 1rem; font-weight: 700; color: #e4c88a; }
+.tour__title { margin-top: 0.5rem; font-family: 'Playfair Display', serif; font-size: 2.15rem; font-weight: 700; line-height: 1.15; }
+.tour__text { margin-top: 1rem; font-size: 1.25rem; line-height: 1.5; color: #f1ebe1; }
 .tour__bottom { width: 100%; max-width: 24rem; margin: 0 auto; }
 .tour__dots { display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1.25rem; }
-.tour__dots button { width: 0.6rem; height: 0.6rem; border-radius: 999px; background: rgba(247, 242, 234, 0.25); transition: width 0.3s, background 0.3s; }
+.tour__dots button { width: 0.75rem; height: 0.75rem; border-radius: 999px; background: rgba(247, 242, 234, 0.25); transition: width 0.3s, background 0.3s; }
 .tour__dots button.is-on { width: 1.75rem; background: #e4c88a; }
-.tour__primary { width: 100%; height: 3.5rem; border-radius: 1rem; background: #e4c88a; color: #121212; font-size: 1.05rem; font-weight: 800; }
-.tour__secondary { width: 100%; min-height: 3.25rem; border-radius: 1rem; border: 1px solid rgba(247, 242, 234, 0.2); font-weight: 700; }
+.tour__primary { width: 100%; min-height: 3.75rem; padding: 0.5rem 1rem; border-radius: 1rem; background: #e4c88a; color: #121212; font-size: 1.2rem; font-weight: 800; }
+.tour__secondary { width: 100%; min-height: 3.5rem; padding: 0.5rem 1rem; border-radius: 1rem; border: 1.5px solid rgba(247, 242, 234, 0.45); font-size: 1.1rem; font-weight: 700; }
 .tour-medal { position: relative; display: grid; place-items: center; width: 11rem; height: 11rem; }
 .tour-medal__ring { position: absolute; inset: 0; border-radius: 999px; border: 1.5px solid rgba(228, 200, 138, 0.45); box-shadow: 0 0 0 14px rgba(228, 200, 138, 0.06), 0 0 60px rgba(228, 200, 138, 0.15); }
 .tour-medal__core { display: grid; place-items: center; width: 8rem; height: 8rem; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #3a2f20, #17140f 70%); color: #e4c88a; border: 1px solid rgba(228, 200, 138, 0.35); }

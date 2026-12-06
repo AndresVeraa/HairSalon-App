@@ -1,11 +1,11 @@
-export const MONOGRAM_SRC = '/brand/hs-monogram.webp'
+export const MONOGRAM_SRC = '/brand/hs-monogram.webp?v=2'
 
 // Monograma HS del salón con un brillo que lo recorre como metal pulido.
 export default function BrandMark({ size = 40, shine = true, className = '' }) {
   return (
     <span
       className={`brand-mark ${shine ? 'brand-mark--shine' : ''} ${className}`}
-      style={{ height: size, width: Math.round(size * 1.14) }}
+      style={{ height: size, width: Math.round(size * 1.13) }}
       aria-hidden="true"
     >
       <img src={MONOGRAM_SRC} alt="" draggable="false" />

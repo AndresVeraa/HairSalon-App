@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarCheck, Gift, Mail, Nfc, QrCode, ScanLine, Scissors } from 'lucide-react'
+import { ArrowLeft, Gift, Mail, Nfc, QrCode, ScanLine, Scissors } from 'lucide-react'
 import { createCustomerToken } from '../../utils/customerTokens'
 import { maskCardToken, parseCardScan } from '../../utils/cardLinks'
 import { requestPasswordReset, signUpStaff } from '../../services/authService'
@@ -9,6 +9,15 @@ import Onboarding from './Onboarding'
 import { tourDone } from '../../utils/tour'
 
 const QrScanner = lazy(() => import('../loyalty/QrScanner'))
+
+// Botón para abrir el correo según el proveedor (solo los más usados).
+function mailboxFor(address = '') {
+  const domain = address.split('@')[1]?.toLowerCase() || ''
+  if (domain === 'gmail.com') return { name: 'Gmail', url: 'https://mail.google.com/mail/u/0/#search/hair+style' }
+  if (/^(hotmail|outlook|live)\./.test(domain)) return { name: 'Outlook', url: 'https://outlook.live.com/mail/' }
+  if (domain.startsWith('yahoo.')) return { name: 'Yahoo Mail', url: 'https://mail.yahoo.com/' }
+  return null
+}
 
 const nfcSupported = () => typeof window !== 'undefined' && 'NDEFReader' in window
 
@@ -37,13 +46,13 @@ function LoyaltyCard({ cardToken }) {
 }
 
 const field =
-  'mt-1.5 w-full rounded-xl border border-[#d9cdb8] bg-white px-4 py-3.5 text-base text-[#121212] outline-none transition focus:border-[#8b5e3c] focus:ring-2 focus:ring-[#c9a15c]/40'
+  'mt-1.5 w-full rounded-xl border border-[#d9cdb8] bg-white px-4 py-4 text-lg text-[#121212] outline-none transition focus:border-[#8b5e3c] focus:ring-2 focus:ring-[#c9a15c]/40'
 const primaryButton =
-  'flex w-full items-center justify-center gap-3 rounded-2xl bg-[#121212] px-5 py-4 text-base font-semibold text-[#f7f2ea] transition hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b5e3c] disabled:opacity-50'
+  'flex w-full items-center justify-center gap-3 rounded-2xl bg-[#121212] px-5 py-[1.1rem] text-lg font-bold text-[#f7f2ea] transition hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b5e3c] disabled:opacity-50'
 const secondaryButton =
-  'flex w-full items-center justify-center gap-3 rounded-2xl border border-[#121212]/15 bg-white px-5 py-4 text-base font-semibold text-[#121212] transition hover:border-[#121212]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b5e3c] disabled:opacity-50'
+  'flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-[#121212]/25 bg-white px-5 py-[1.05rem] text-lg font-bold text-[#121212] transition hover:border-[#121212]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b5e3c] disabled:opacity-50'
 const textButton =
-  'rounded-lg px-1 py-2 text-left text-[15px] font-semibold text-[#8b5e3c] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8b5e3c]'
+  'rounded-lg px-1 py-2.5 text-left text-[17px] font-semibold text-[#7a4f2f] underline underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8b5e3c]'
 
 export default function LoginView({
   onSubmit,
@@ -186,9 +195,9 @@ export default function LoginView({
     <button
       type="button"
       onClick={() => goTo(target)}
-      className="mb-6 flex items-center gap-2 text-sm font-semibold text-[#5a534a] hover:text-[#121212]"
+      className="mb-5 flex min-h-11 items-center gap-2 text-base font-bold text-[#3f3a33] hover:text-[#121212]"
     >
-      <ArrowLeft size={18} /> Volver
+      <ArrowLeft size={20} /> Volver
     </button>
   )
 
@@ -196,20 +205,20 @@ export default function LoginView({
     <h2
       ref={headingRef}
       tabIndex={-1}
-      className="font-['Playfair_Display'] text-[2rem] leading-tight text-[#121212] outline-none"
+      className="font-['Playfair_Display'] text-[2.1rem] font-bold leading-tight text-[#121212] outline-none"
     >
       {text}
     </h2>
   )
 
   const clientProblem = clientError && step !== 'staff' && (
-    <p role="alert" className="mt-4 rounded-xl bg-[#fbeae6] px-4 py-3 text-sm font-medium text-[#8a2a1b]">
+    <p role="alert" className="mt-4 rounded-xl bg-[#fbeae6] px-4 py-3 text-base font-semibold text-[#8a2a1b]">
       {clientError}
     </p>
   )
 
   const noticeBox = notice && (
-    <p role="status" className="mt-4 rounded-xl bg-[#f3ead9] px-4 py-3 text-sm font-medium text-[#5a3a20]">
+    <p role="status" className="mt-4 rounded-xl bg-[#f3ead9] px-4 py-3 text-base font-semibold text-[#5a3a20]">
       {notice}
     </p>
   )
@@ -219,15 +228,15 @@ export default function LoginView({
     panel = (
       <>
         {heading('Registra tu visita')}
-        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
-          Entra a tu Wallet y la visita de hoy quedará registrada. Si es tu primera vez, crea tu tarjeta en un minuto.
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Entra a tu tarjeta y tu visita de hoy queda anotada. Si es tu primera vez, créala en un minuto.
         </p>
         <div className="mt-7 space-y-3">
           <button type="button" className={primaryButton} onClick={() => goTo('email')}>
-            <Mail size={20} /> Ya tengo Wallet: entrar
+            <Mail size={20} /> Ya tengo tarjeta: entrar
           </button>
           <button type="button" className={secondaryButton} onClick={() => goTo('create')}>
-            Crear mi Wallet
+            Es mi primera vez: crear mi tarjeta
           </button>
         </div>
         {noticeBox}
@@ -236,47 +245,54 @@ export default function LoginView({
   } else if (step === 'start') {
     panel = (
       <>
-        {heading('Tu Wallet de Hair Style')}
-        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
-          Es tu tarjeta de cliente en el celular. <strong className="text-[#121212]">La creas una sola vez</strong> con
-          tu correo y ahí se guardan los sellos y puntos que ganas en cada servicio, para cambiarlos por premios.
+        {heading('Bienvenido a Hair Style')}
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Tu tarjeta de cliente, en el celular. <strong className="text-[#121212]">Es gratis.</strong>
         </p>
-        <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] font-bold leading-tight text-[#5a534a]">
-          <li className="rounded-2xl bg-white px-2 py-3">
-            <Scissors size={18} className="mx-auto mb-1 text-[#8b5e3c]" aria-hidden="true" />4 sellos y el 5.º corte a
-            mitad
-          </li>
-          <li className="rounded-2xl bg-white px-2 py-3">
-            <Gift size={18} className="mx-auto mb-1 text-[#8b5e3c]" aria-hidden="true" />
-            Puntos por premios
-          </li>
-          <li className="rounded-2xl bg-white px-2 py-3">
-            <CalendarCheck size={18} className="mx-auto mb-1 text-[#8b5e3c]" aria-hidden="true" />
-            Citas desde el celular
-          </li>
-        </ul>
-        <div className="mt-6 space-y-3">
+        <ol className="mt-5 space-y-3" aria-label="Así funciona">
+          {[
+            ['Crea tu tarjeta', 'Una sola vez, en 1 minuto.', Scissors],
+            ['Muéstrala al pagar', 'Cada corte te da un sello.', QrCode],
+            ['Con 4 sellos', 'Tu siguiente corte vale la mitad.', Gift],
+          ].map(([title, detail, StepIcon], index) => {
+            const Icon = StepIcon
+            return (
+              <li key={title} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#121212] text-lg font-bold text-[#e4c88a]">
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-bold text-[#121212]">{title}</span>
+                  <span className="block text-base text-[#3f3a33]">{detail}</span>
+                </span>
+                <Icon size={22} className="shrink-0 text-[#8b5e3c]" aria-hidden="true" />
+              </li>
+            )
+          })}
+        </ol>
+        <p className="mt-6 text-lg font-bold text-[#121212]">¿Es tu primera vez aquí?</p>
+        <div className="mt-3 space-y-3">
           <button type="button" className={primaryButton} onClick={() => goTo('create')}>
-            Crear mi Wallet
+            Sí, crear mi tarjeta
           </button>
           <button type="button" className={secondaryButton} onClick={() => goTo('email')}>
-            <Mail size={20} /> Ya tengo Wallet: entrar con mi correo
+            <Mail size={22} /> No, ya tengo tarjeta: entrar
           </button>
         </div>
         {noticeBox}
         <div className="mt-5 flex flex-col gap-1 border-t border-[#121212]/10 pt-4">
           <button type="button" className={textButton} onClick={() => goTo('scan')}>
-            <ScanLine size={16} className="mr-1.5 inline" aria-hidden="true" />
-            Me dieron una tarjeta en el salón: escanearla
+            <ScanLine size={18} className="mr-1.5 inline" aria-hidden="true" />
+            Me dieron una tarjeta en el salón
           </button>
           {nfcSupported() && (
             <button type="button" className={textButton} onClick={readNfc}>
-              <Nfc size={16} className="mr-1.5 inline" aria-hidden="true" />
+              <Nfc size={18} className="mr-1.5 inline" aria-hidden="true" />
               {nfcReading ? 'Acerca la tarjeta al teléfono…' : 'Tengo tarjeta NFC: acercarla'}
             </button>
           )}
           <button type="button" className={textButton} onClick={() => setShowTour(true)}>
-            ¿Cómo funciona? Ver el recorrido
+            ¿Cómo funciona? Ver la explicación
           </button>
         </div>
       </>
@@ -286,17 +302,16 @@ export default function LoginView({
       <>
         {back()}
         {heading('Escanea tu tarjeta')}
-        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
-          Apunta la cámara al QR de la tarjeta que te dieron en el salón. Así la conectamos con tu Wallet: solo se hace
-          una vez en este celular.
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Apunta la cámara al código QR de la tarjeta que te dieron en el salón. Solo se hace una vez en este celular.
         </p>
         <div className="mt-5 overflow-hidden rounded-2xl border border-[#121212]/10 bg-white p-2">
           <Suspense fallback={<p className="p-4 text-sm text-[#5a534a]">Abriendo la cámara…</p>}>
             <QrScanner onScan={handleScan} onError={() => {}} />
           </Suspense>
         </div>
-        <p className="mt-4 text-sm text-[#5a534a]">
-          Si la cámara no abre, revisa que el navegador tenga permiso para usarla.
+        <p className="mt-4 text-base text-[#3f3a33]">
+          Si la cámara no abre, toca «Permitir» cuando el celular pregunte por la cámara.
         </p>
       </>
     )
@@ -304,10 +319,10 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Activemos tu Wallet')}
-        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
-          Reconocimos tu tarjeta {maskCardToken(cardToken)}. Escribe el correo que diste en el salón: te llega un enlace
-          y, al abrirlo, tu Wallet queda activa en este celular con tus sellos y puntos.{' '}
+        {heading('Activa tu tarjeta')}
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Encontramos tu tarjeta {maskCardToken(cardToken)}. Escribe el correo que diste en el salón. Te enviamos un
+          correo con un botón: tócalo y tu tarjeta queda lista en este celular.{' '}
           <strong className="text-[#121212]">Solo se hace una vez.</strong>
         </p>
         <form
@@ -317,11 +332,13 @@ export default function LoginView({
             sendLink({ mode: 'card', token: cardToken, email })
           }}
         >
-          <label className="block text-sm font-semibold text-[#121212]">
-            Correo
+          <label className="block text-base font-bold text-[#121212]">
+            Tu correo
             <input
               type="email"
               required
+              inputMode="email"
+              placeholder="ejemplo@gmail.com"
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -329,7 +346,7 @@ export default function LoginView({
             />
           </label>
           <button type="submit" disabled={sending || loading} className={`${primaryButton} mt-5`}>
-            <Mail size={20} /> {sending ? 'Enviando…' : 'Enviarme el enlace'}
+            <Mail size={22} /> {sending ? 'Enviando…' : 'Enviarme el correo'}
           </button>
         </form>
         {clientProblem}
@@ -339,8 +356,11 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Entrar con mi correo')}
-        <p className="mt-2 text-[15px] text-[#5a534a]">Te enviaremos un enlace de acceso. No necesitas contraseña.</p>
+        {heading('Entrar a mi tarjeta')}
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Escribe el correo con el que creaste tu tarjeta. Te enviamos un correo con un botón para entrar. No necesitas
+          contraseña.
+        </p>
         <form
           className="mt-6"
           onSubmit={(event) => {
@@ -348,11 +368,13 @@ export default function LoginView({
             sendLink({ mode: 'email', email })
           }}
         >
-          <label className="block text-sm font-semibold text-[#121212]">
-            Correo
+          <label className="block text-base font-bold text-[#121212]">
+            Tu correo
             <input
               type="email"
               required
+              inputMode="email"
+              placeholder="ejemplo@gmail.com"
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -360,7 +382,7 @@ export default function LoginView({
             />
           </label>
           <button type="submit" disabled={sending || loading} className={`${primaryButton} mt-5`}>
-            <Mail size={20} /> {sending ? 'Enviando…' : 'Enviarme el enlace'}
+            <Mail size={22} /> {sending ? 'Enviando…' : 'Enviarme el correo'}
           </button>
         </form>
         {clientProblem}
@@ -370,31 +392,31 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Crea tu Wallet')}
-        <p className="mt-2 text-[15px] text-[#5a534a]">
-          Solo la creas una vez. Ganas sellos y puntos en cada servicio, pides tus citas desde el celular y empiezas con
-          10 puntos de bienvenida.
+        {heading('Crea tu tarjeta')}
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Llena estos 3 datos. Solo se hace una vez y empiezas con 10 puntos de regalo.
         </p>
         <form
-          className="mt-6 space-y-4"
+          className="mt-6 space-y-5"
           onSubmit={(event) => {
             event.preventDefault()
             sendLink({ mode: 'create', token: newCardToken, name, email, phone, alias })
           }}
         >
-          <label className="block text-sm font-semibold text-[#121212]">
-            Nombre
+          <label className="block text-base font-bold text-[#121212]">
+            1. Tu nombre
             <input
               required
               minLength={2}
               autoComplete="name"
+              placeholder="Nombre y apellido"
               value={name}
               onChange={(event) => setName(event.target.value)}
               className={field}
             />
           </label>
-          <label className="block text-sm font-semibold text-[#121212]">
-            Celular (WhatsApp)
+          <label className="block text-base font-bold text-[#121212]">
+            2. Tu celular
             <input
               type="tel"
               inputMode="tel"
@@ -406,9 +428,26 @@ export default function LoginView({
               onChange={(event) => setPhone(event.target.value)}
               className={field}
             />
+            <span className="mt-1 block text-[15px] font-normal text-[#3f3a33]">El mismo de tu WhatsApp.</span>
           </label>
-          <label className="block text-sm font-semibold text-[#121212]">
-            ¿Cómo te dicen en el salón? <span className="font-normal text-[#5a534a]">(opcional)</span>
+          <label className="block text-base font-bold text-[#121212]">
+            3. Tu correo
+            <input
+              type="email"
+              required
+              inputMode="email"
+              autoComplete="email"
+              placeholder="ejemplo@gmail.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className={field}
+            />
+            <span className="mt-1 block text-[15px] font-normal text-[#3f3a33]">
+              Ahí te llega un correo para activar tu tarjeta.
+            </span>
+          </label>
+          <label className="block text-base font-bold text-[#121212]">
+            ¿Cómo te dicen en el salón? <span className="font-normal text-[#3f3a33]">(si quieres)</span>
             <input
               maxLength={20}
               placeholder="Ej.: Pipe, La Mona, Profe"
@@ -416,43 +455,52 @@ export default function LoginView({
               onChange={(event) => setAlias(event.target.value)}
               className={field}
             />
-            <span className="mt-1 block text-xs font-normal text-[#5a534a]">
-              Tu alias va en tu tarjeta y así te saludamos. Nadie más puede usarlo.
-            </span>
-          </label>
-          <label className="block text-sm font-semibold text-[#121212]">
-            Correo
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className={field}
-            />
           </label>
           <button type="submit" disabled={sending || loading} className={primaryButton}>
-            {sending ? 'Creando…' : 'Crear mi Wallet'}
+            {sending ? 'Creando…' : 'Crear mi tarjeta'}
           </button>
         </form>
         {clientProblem}
       </>
     )
   } else if (step === 'sent') {
+    const mail = mailboxFor(sentTo)
     panel = (
       <>
         {heading('Revisa tu correo')}
-        <p className="mt-3 text-[15px] leading-relaxed text-[#5a534a]">
-          Enviamos un enlace a <strong className="text-[#121212]">{sentTo}</strong>. Ábrelo{' '}
-          <strong className="text-[#121212]">en este mismo celular</strong>: te lleva directo a tu Wallet y queda
-          guardada, no tendrás que repetir esto. Puede tardar un par de minutos; revisa también la carpeta de spam.
+        <p className="mt-3 text-[17px] leading-relaxed text-[#3f3a33]">
+          Te enviamos un correo a <strong className="break-all text-[#121212]">{sentTo}</strong>. Haz esto{' '}
+          <strong className="text-[#121212]">en este mismo celular</strong>:
         </p>
-        <div className="mt-6 space-y-3">
+        <ol className="mt-4 space-y-3">
+          {[
+            'Abre tu correo.',
+            'Busca el mensaje de Hair Style. Si no está, mira en «Spam» o «Correo no deseado».',
+            'Toca el botón del mensaje. Tu tarjeta se abre sola.',
+          ].map((text, index) => (
+            <li
+              key={text}
+              className="flex gap-3 rounded-2xl bg-white px-4 py-3 text-[17px] leading-snug text-[#121212]"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#121212] font-bold text-[#e4c88a]">
+                {index + 1}
+              </span>
+              <span className="pt-1">{text}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-base text-[#3f3a33]">Puede tardar un par de minutos. Solo se hace una vez.</p>
+        <div className="mt-5 space-y-3">
+          {mail && (
+            <a href={mail.url} target="_blank" rel="noreferrer" className={primaryButton}>
+              <Mail size={22} /> Abrir {mail.name}
+            </a>
+          )}
           <button type="button" disabled={sending} className={secondaryButton} onClick={() => sendLink(lastRequest)}>
-            {sending ? 'Reenviando…' : 'Reenviar el enlace'}
+            {sending ? 'Reenviando…' : 'No me llegó: enviar otra vez'}
           </button>
           <button type="button" className={textButton} onClick={() => goTo(lastRequest?.mode || 'start')}>
-            Usar otro correo
+            Me equivoqué de correo
           </button>
         </div>
         {clientProblem}
@@ -463,7 +511,7 @@ export default function LoginView({
       <>
         {back('staff')}
         {heading('Crear mi cuenta del equipo')}
-        <p className="mt-2 text-[15px] leading-relaxed text-[#5a534a]">
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
           Para barberos y estilistas. Con tu cuenta ves tu agenda, registras tus servicios y llevas tus cuentas. Luz
           Marina la activa desde Ajustes › Equipo.
         </p>
@@ -501,11 +549,11 @@ export default function LoginView({
               }
             }}
           >
-            <label className="block text-sm font-semibold text-[#121212]">
+            <label className="block text-base font-bold text-[#121212]">
               Tu nombre
               <input required value={name} onChange={(event) => setName(event.target.value)} className={field} />
             </label>
-            <label className="block text-sm font-semibold text-[#121212]">
+            <label className="block text-base font-bold text-[#121212]">
               Correo
               <input
                 type="email"
@@ -516,7 +564,7 @@ export default function LoginView({
                 className={field}
               />
             </label>
-            <label className="block text-sm font-semibold text-[#121212]">
+            <label className="block text-base font-bold text-[#121212]">
               Contraseña (mínimo 8)
               <input
                 type="password"
@@ -528,7 +576,7 @@ export default function LoginView({
                 className={field}
               />
             </label>
-            <label className="block text-sm font-semibold text-[#121212]">
+            <label className="block text-base font-bold text-[#121212]">
               Repite la contraseña
               <input
                 type="password"
@@ -543,7 +591,7 @@ export default function LoginView({
               {teamState.status === 'sending' ? 'Creando…' : 'Crear mi cuenta'}
             </button>
             {teamState.status === 'error' && (
-              <p role="alert" className="rounded-xl bg-[#fbeae6] px-4 py-3 text-sm font-medium text-[#8a2a1b]">
+              <p role="alert" className="rounded-xl bg-[#fbeae6] px-4 py-3 text-base font-semibold text-[#8a2a1b]">
                 {teamState.message}
               </p>
             )}
@@ -556,7 +604,9 @@ export default function LoginView({
       <>
         {!adminOnly && back()}
         {heading('Acceso del equipo')}
-        <p className="mt-2 text-[15px] text-[#5a534a]">Para la dueña, barberos y estilistas de Hair Style.</p>
+        <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
+          Para la dueña, barberos y estilistas de Hair Style.
+        </p>
         <form
           className="mt-6 space-y-4"
           onSubmit={(event) => {
@@ -564,7 +614,7 @@ export default function LoginView({
             onSubmit({ email, password })
           }}
         >
-          <label className="block text-sm font-semibold text-[#121212]">
+          <label className="block text-base font-bold text-[#121212]">
             Correo
             <input
               type="email"
@@ -575,7 +625,7 @@ export default function LoginView({
               className={field}
             />
           </label>
-          <label className="block text-sm font-semibold text-[#121212]">
+          <label className="block text-base font-bold text-[#121212]">
             Contraseña
             <input
               type="password"
@@ -628,7 +678,7 @@ export default function LoginView({
           </p>
         )}
         {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-[#fbeae6] px-4 py-3 text-sm font-medium text-[#8a2a1b]">
+          <p role="alert" className="mt-4 rounded-xl bg-[#fbeae6] px-4 py-3 text-base font-semibold text-[#8a2a1b]">
             {error}
           </p>
         )}

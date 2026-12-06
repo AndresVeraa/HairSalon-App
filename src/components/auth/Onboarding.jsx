@@ -30,22 +30,22 @@ const SLIDES = [
           { Icon: Sparkles, className: 'tour-medal__orbit--b' },
         ]}
       >
-        <BrandMark size={74} />
+        <BrandMark size={82} />
       </Medallion>
     ),
-    kicker: 'Salón & Barbería · desde 1995',
+    kicker: 'Salón y barbería desde 1995',
     title: 'Bienvenido a Hair Style',
-    text: 'Cortes, barba, color, cepillados y tratamientos. Esta app es tu tarjeta de cliente en el celular: tu Wallet.',
+    text: 'Aquí tienes tu tarjeta de cliente, en el celular. Es gratis.',
   },
   {
     art: (
       <Medallion orbit={[{ Icon: Sparkles, className: 'tour-medal__orbit--a' }]}>
-        <Mail size={54} strokeWidth={1.5} />
+        <Mail size={56} strokeWidth={1.5} />
       </Medallion>
     ),
-    kicker: 'Paso único',
-    title: 'Tu Wallet se crea una sola vez',
-    text: 'Escribe tu nombre, celular y correo. Te llega un enlace: lo abres en este celular y tu Wallet queda guardada. Sin contraseñas.',
+    kicker: 'Toma 1 minuto',
+    title: 'Créala una sola vez',
+    text: 'Escribe tu nombre, tu celular y tu correo. No necesitas contraseña.',
   },
   {
     art: (
@@ -64,19 +64,19 @@ const SLIDES = [
         </span>
       </Medallion>
     ),
-    kicker: 'Cada servicio suma',
-    title: '4 sellos y tu 5.º corte a mitad',
-    text: 'Cada corte te da un sello. Además ganas puntos que cambias por cejas, lavados, productos y más premios.',
+    kicker: 'Cada corte cuenta',
+    title: 'El 5.º corte, a mitad de precio',
+    text: 'Cada corte te da un sello. Cuando juntas 4 sellos, tu siguiente corte vale la mitad.',
   },
   {
     art: (
       <Medallion orbit={[{ Icon: CalendarCheck, className: 'tour-medal__orbit--a' }]}>
-        <QrCode size={54} strokeWidth={1.5} />
+        <QrCode size={56} strokeWidth={1.5} />
       </Medallion>
     ),
-    kicker: 'Agenda y llega',
-    title: 'Pide tu cita y escanea al llegar',
-    text: 'Elige profesional, servicio y hora desde aquí. Al llegar, escanea el QR del mostrador y tu barbero sabe que estás.',
+    kicker: 'En el salón',
+    title: 'Muéstrala al pagar',
+    text: 'Enseña el código de tu tarjeta cuando te atiendan y te ponemos el sello. También puedes pedir tu cita desde aquí.',
   },
 ]
 
@@ -123,11 +123,17 @@ export default function Onboarding({ onCreate, onLogin, onClose }) {
     >
       <span className="tour__pole" aria-hidden="true" />
       <div className="tour__top">
-        <span className="text-xs font-bold text-[#b9ae9c]">
-          {index + 1} de {SLIDES.length}
-        </span>
+        {index > 0 ? (
+          <button type="button" onClick={() => setIndex(index - 1)} className="tour__skip">
+            ← Atrás
+          </button>
+        ) : (
+          <span className="tour__count">
+            Paso {index + 1} de {SLIDES.length}
+          </span>
+        )}
         <button type="button" onClick={() => finish(onClose)} className="tour__skip">
-          Omitir
+          Saltar
         </button>
       </div>
 
@@ -157,15 +163,15 @@ export default function Onboarding({ onCreate, onLogin, onClose }) {
         {last ? (
           <div className="space-y-3">
             <button type="button" onClick={() => finish(onCreate)} className="tour__primary">
-              Crear mi Wallet
+              Es mi primera vez: crear mi tarjeta
             </button>
             <button type="button" onClick={() => finish(onLogin)} className="tour__secondary">
-              Ya tengo Wallet: entrar con mi correo
+              Ya tengo tarjeta: entrar
             </button>
           </div>
         ) : (
           <button type="button" onClick={() => setIndex(index + 1)} className="tour__primary">
-            Siguiente
+            Siguiente →
           </button>
         )}
       </div>
