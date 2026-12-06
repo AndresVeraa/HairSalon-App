@@ -62,6 +62,7 @@ Ejecuta en el SQL Editor de Supabase, en este orden:
 22. `supabase/migrations/20261205120000_phone_required_alias.sql` (celular obligatorio y alias único del cliente)
 23. `supabase/migrations/20261205140000_personal_card_policy.sql` (tarjeta personal: un sello por día, tope de puntos, 50% con el cliente presente y alertas)
 24. `supabase/migrations/20261205160000_team_accounts.sql` (cuentas del equipo: solo la dueña activa cuentas)
+25. `supabase/migrations/20261206120000_card_photo_pins.sql` (foto del cliente en bucket privado y pines de la tarjeta)
 
 ### Datos reales del salón
 
@@ -240,6 +241,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/09_solicitudes_avisos.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/10_tarjeta_acabado.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/11_celular_alias.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/12_tarjeta_personal.test.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/13_tarjeta_foto_pines.test.sql
 bash supabase/tests/03b_concurrencia.sh   # dos reservas simultáneas; solo bases locales o de prueba
 ```
 

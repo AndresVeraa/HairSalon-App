@@ -572,3 +572,33 @@ export async function listCardAlerts() {
 }
 export const setMyContact = (phone, alias) => rpcOrThrow('set_my_contact', { p_phone: phone, p_alias: alias || null })
 export const setMyCardFinish = (finish) => rpcOrThrow('set_my_card_finish', { p_finish: finish })
+
+// Tarjeta: pines y foto (bucket privado card-photos, carpeta del usuario).
+export const setMyCardPins = (pins) => rpcOrThrow('set_my_card_pins', { p_pins: pins })
+export const setMyCardPhoto = (path) => rpcOrThrow('set_my_card_photo', { p_path: path })
+
+export async function uploadMyCardPhoto(blob) {
+  const client = requireSupabase()
+  const { data: userData, error: userError } = await client.auth.getUser()
+  if (userError || !userData?.user) throw new Error('Vuelve a entrar para subir tu foto.')
+  const path = `${userData.user.id}/card-${Date.now()}.jpg`
+  const { error } = await client.storage
+    .from('card-photos')
+    .upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+  if (error) throw new Error('No se pudo subir la foto. Revisa tu conexión e intenta de nuevo.')
+  return path
+}
+
+export async function getCardPhotoUrl(path) {
+  if (!path) return ''
+  const client = requireSupabase()
+  const { data, error } = await client.storage.from('card-photos').createSignedUrl(path, 60 * 60)
+  if (error) return ''
+  return data?.signedUrl || ''
+}
+
+export async function removeCardPhotoFile(path) {
+  if (!path) return
+  const client = requireSupabase()
+  await client.storage.from('card-photos').remove([path])
+}

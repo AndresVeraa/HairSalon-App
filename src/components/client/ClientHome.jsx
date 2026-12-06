@@ -22,6 +22,9 @@ import ClientGuide from './ClientGuide'
 import { clientGuideDone, welcomeSeen } from '../../utils/tour'
 import { parseCardScan } from '../../utils/cardLinks'
 import GoldDust from '../effects/GoldDust'
+import CardPin from './CardPin'
+import CardDecorator from './CardDecorator'
+import { normalizePins, PIN_SLOTS } from '../../utils/cardPins'
 
 const QrScanner = lazy(() => import('../loyalty/QrScanner'))
 const nfcSupported = () => typeof window !== 'undefined' && 'NDEFReader' in window
@@ -97,6 +100,10 @@ export default function ClientHome({
   openTab,
   onSaveContact,
   onSaveFinish,
+  onSavePins,
+  onSavePhoto,
+  onRemovePhoto,
+  loadPhotoUrl,
 }) {
   const [tab, setTab] = useState('tarjeta')
   const [scanning, setScanning] = useState(false)
@@ -125,6 +132,37 @@ export default function ClientHome({
       setFinishError(error.message)
     }
   }
+  const [pins, setPins] = useState(() => normalizePins(customer?.card_pins))
+  const pinsKey = JSON.stringify(customer?.card_pins || [])
+  useEffect(() => {
+    setPins(normalizePins(customer?.card_pins))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinsKey])
+  const changePins = async (next) => {
+    const previous = pins
+    setPins(next)
+    try {
+      await onSavePins?.(next)
+    } catch (error) {
+      setPins(previous)
+      throw error
+    }
+  }
+  const [photoUrl, setPhotoUrl] = useState('')
+  const photoPath = customer?.photo_path || ''
+  useEffect(() => {
+    let active = true
+    if (!photoPath) {
+      setPhotoUrl('')
+      return undefined
+    }
+    Promise.resolve(loadPhotoUrl ? loadPhotoUrl(photoPath) : '')
+      .then((url) => active && setPhotoUrl(url || ''))
+      .catch(() => active && setPhotoUrl(''))
+    return () => {
+      active = false
+    }
+  }, [photoPath, loadPhotoUrl])
   const { streak, daysLeft, lost } = getCutStreak(history)
   const level = flameLevel(streak)
   const cardName = (customer?.name || 'Cliente Hair Style').trim().split(/\s+/).slice(0, 2).join(' ')
@@ -299,8 +337,13 @@ export default function ClientHome({
       {tab === 'tarjeta' && (
         <section className="client-hero relative overflow-hidden" aria-label="Mi tarjeta">
           <div className="flex w-full items-center justify-between gap-2">
-            <p className="text-[15px] text-[#b9ae9c]">
-              Hola, <span className="font-bold text-[#f7f2ea]">{greetName}</span>
+            <p className="flex items-center gap-2 text-[15px] text-[#b9ae9c]">
+              {photoUrl && (
+                <img src={photoUrl} alt="" className="h-9 w-9 rounded-full border border-[#e4c88a]/60 object-cover" />
+              )}
+              <span>
+                Hola, <span className="font-bold text-[#f7f2ea]">{greetName}</span>
+              </span>
             </p>
             <button
               type="button"
@@ -322,6 +365,25 @@ export default function ClientHome({
               >
                 <span className={`card3d__inner ${flipped ? 'is-flipped' : ''}`}>
                   <span className="client-card card3d__face" aria-hidden={flipped}>
+                    {pins.length > 0 && (
+                      <span className="card-pins">
+                        {pins.map((pin, index) => {
+                          const slot = PIN_SLOTS[index]
+                          return (
+                            <span
+                              key={`${pin.s}-${index}`}
+                              style={{
+                                left: `${slot.left}%`,
+                                top: `${slot.top}%`,
+                                '--pin-rotate': `${slot.rotate}deg`,
+                              }}
+                            >
+                              <CardPin shape={pin.s} color={pin.c} size={34} delay={index * 0.9} />
+                            </span>
+                          )
+                        })}
+                      </span>
+                    )}
                     <span className="flex items-start justify-between">
                       <span className="card3d__lift flex items-center gap-2.5">
                         <BrandMark size={46} />
@@ -347,8 +409,9 @@ export default function ClientHome({
                     <span className="card3d__band" aria-hidden="true">
                       <BrandMark size={24} shine={false} />
                     </span>
+                    {photoUrl && <img src={photoUrl} alt="" className="card3d__photo" />}
                     <span className="flex items-end justify-between gap-3 text-left">
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="client-card__name card3d__lift block">{cardName}</span>
                         {customer?.alias && (
                           <span className="block font-serif text-[13px] italic text-[var(--card-accent)]">
@@ -402,6 +465,7 @@ export default function ClientHome({
             </button>
             {picking && (
               <div className="flex w-full flex-col items-center gap-2">
+                <p className="text-[15px] font-extrabold text-[#f7f2ea]">Color de la tarjeta</p>
                 <div role="radiogroup" aria-label="Acabado de la tarjeta" className="flex justify-center gap-2">
                   {CARD_FINISHES.map((item) => (
                     <button
@@ -455,6 +519,15 @@ export default function ClientHome({
                 <p className="text-xs text-[#b9ae9c]" aria-live="polite">
                   Acabado: <span className="font-bold text-[#f7f2ea]">{getFinish(finish).label}</span>
                 </p>
+                {(onSavePins || onSavePhoto) && (
+                  <CardDecorator
+                    pins={pins}
+                    onChangePins={changePins}
+                    photoUrl={photoUrl}
+                    onSavePhoto={onSavePhoto}
+                    onRemovePhoto={onRemovePhoto}
+                  />
+                )}
               </div>
             )}
             {finishError && (

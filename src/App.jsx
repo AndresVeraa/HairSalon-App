@@ -60,6 +60,11 @@ import {
   acceptAppointmentProposal,
   proposeAppointmentTime,
   setMyCardFinish,
+  setMyCardPins,
+  setMyCardPhoto,
+  uploadMyCardPhoto,
+  getCardPhotoUrl,
+  removeCardPhotoFile,
   setMyContact,
   linkStaffAccount,
   createWalkInAppointment,
@@ -121,6 +126,8 @@ const ClientRewards = lazy(() => import('./components/client/ClientRewards'))
 const SettingsPanel = lazy(() => import('./components/settings/SettingsPanel'))
 
 const icons = { Corte: Scissors, Peinado: Crown, Cepillado: Wind, Coloración: Palette, Tratamiento: Sparkles }
+
+const demoPhotoUrl = (path) => path
 
 export default function App() {
   const [services, setServices] = useState(() => (isLocalDemoEnabled ? readServices() : []))
@@ -1288,6 +1295,34 @@ export default function App() {
                 current.map((item, index) => (index === 0 ? { ...item, card_finish: finish } : item)),
               )
             }}
+            onSavePins={async (pins) => {
+              if (!isLocalDemoEnabled) await setMyCardPins(pins)
+              setCustomers((current) =>
+                current.map((item, index) => (index === 0 ? { ...item, card_pins: pins } : item)),
+              )
+            }}
+            onSavePhoto={async (blob) => {
+              const previous = customers[0]?.photo_path
+              const path = isLocalDemoEnabled ? URL.createObjectURL(blob) : await uploadMyCardPhoto(blob)
+              if (!isLocalDemoEnabled) {
+                await setMyCardPhoto(path)
+                if (previous) removeCardPhotoFile(previous).catch(() => {})
+              }
+              setCustomers((current) =>
+                current.map((item, index) => (index === 0 ? { ...item, photo_path: path } : item)),
+              )
+            }}
+            onRemovePhoto={async () => {
+              const previous = customers[0]?.photo_path
+              if (!isLocalDemoEnabled) {
+                await setMyCardPhoto(null)
+                if (previous) removeCardPhotoFile(previous).catch(() => {})
+              }
+              setCustomers((current) =>
+                current.map((item, index) => (index === 0 ? { ...item, photo_path: null } : item)),
+              )
+            }}
+            loadPhotoUrl={isLocalDemoEnabled ? demoPhotoUrl : getCardPhotoUrl}
             rewards={<ClientRewards customer={customers[0]} onCustomerUpdated={refreshCustomer} />}
             booking={
               <ClientAppointmentForm
