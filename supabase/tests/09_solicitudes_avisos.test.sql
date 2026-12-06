@@ -1,5 +1,7 @@
 -- Solicitudes sobre citas y avisos: cancelación con aprobación, cambio de hora, vencimiento, WhatsApp.
 begin;
+-- Esta prueba cubre el modo manual (sin confirmación automática).
+update public.booking_rules set auto_confirm = false where id = 1;
 create or replace function pg_temp.as_user(p_uid uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claim.sub', p_uid::text, true); execute 'set local role authenticated'; end; $$;
 insert into auth.users (id, email) values

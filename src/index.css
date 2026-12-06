@@ -745,17 +745,6 @@ select {
 .guide__tip { position: fixed; left: 1rem; right: 1rem; margin: 0 auto; max-width: 22rem; padding: 1rem 1.1rem 1.1rem; border-radius: 1.25rem; background: #f7f2ea; box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.7); animation: rise-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .guide__hole { transition: none; } .guide__tip { animation: none; } }
 
-/* ---------- Pines de la tarjeta ---------- */
-.card-pins { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.card-pins > span { position: absolute; transform: translate(-50%, -50%) rotate(var(--pin-rotate, 0deg)); }
-.card-pin { position: relative; display: inline-block; line-height: 0; filter: drop-shadow(0 1.5px 1.2px rgba(0, 0, 0, 0.6)); }
-.card-pin svg { display: block; overflow: visible; }
-.card-pin--glow { animation: card-pin-glow 2.4s ease-in-out infinite alternate; }
-@keyframes card-pin-glow {
-  from { filter: drop-shadow(0 1.5px 1.2px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 1px var(--pin-glow)); }
-  to { filter: drop-shadow(0 1.5px 1.2px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 7px var(--pin-glow)); }
-}
-@media (prefers-reduced-motion: reduce) { .card-pin--glow { animation: none; } }
 .card3d__photo { position: absolute; left: 1.1rem; top: 8px; width: 54px; height: 54px; border-radius: 999px; object-fit: cover; border: 2px solid var(--card-accent, #e4c88a); box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.7); z-index: 1; }
 /* En la barra lateral la campana queda a la derecha: los avisos se abren hacia el contenido. */
 @media (min-width: 640px) { .sidebar-bell .notif-panel { left: 0; right: auto; } }

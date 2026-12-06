@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, MessageCircle, Plus } from 'lucide-react'
 import SlotPicker from './SlotPicker'
+import ReputationChip from './ReputationChip'
 import {
   addBusinessDays,
   BUSINESS_TIME_ZONE,
@@ -41,6 +42,8 @@ export default function VisualAppointmentCalendar({
   onStart,
   onComplete,
   onNoShow,
+  onArrived,
+  reputations = {},
   onWalkIn,
   defaultStaffId = '',
   loadAvailability,
@@ -246,7 +249,13 @@ export default function VisualAppointmentCalendar({
                   >
                     {appointment.staffName || 'Cualquier profesional'} ·{' '}
                     {pending ? 'por confirmar' : status.toLowerCase()}
+                    {appointment.auto_confirmed && !pending ? ' · se confirmó sola' : ''}
                   </span>
+                  {reputations[appointment.customer_id] && !closed && (
+                    <span className="mt-1 block">
+                      <ReputationChip reputation={reputations[appointment.customer_id]} detailed />
+                    </span>
+                  )}
                 </span>
               </div>
               {appointment.request_state === 'cancelacion' && !closed && (
@@ -325,6 +334,16 @@ export default function VisualAppointmentCalendar({
                         Rechazar
                       </button>
                     </>
+                  )}
+                  {status === 'Confirmada' && onArrived && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => onArrived(appointment)}
+                      className={primaryButton}
+                    >
+                      Llegó
+                    </button>
                   )}
                   {['Confirmada', 'En espera'].includes(status) && (
                     <button

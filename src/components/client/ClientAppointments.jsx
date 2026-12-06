@@ -48,8 +48,8 @@ export default function ClientAppointments({ customer, refreshKey = 0, loadAvail
     setBusy(id)
     setMessage('')
     try {
-      await action()
-      setMessage(done)
+      const result = await action()
+      setMessage(typeof done === 'function' ? done(result) : done)
       setPicking('')
       await load()
     } catch (error) {
@@ -63,6 +63,9 @@ export default function ClientAppointments({ customer, refreshKey = 0, loadAvail
   return (
     <section className="rounded-3xl border border-[#c9a15c]/25 bg-white p-5 text-left">
       <h2 className="font-sans text-lg font-extrabold">Mis citas</h2>
+      <p className="mt-1 text-sm text-[#5a534a]">
+        Si no puedes venir, cancela con 3 horas o más de anticipación. Así tus próximas citas se confirman solas.
+      </p>
       {message && (
         <p role="status" className="mt-2 rounded-xl bg-[#f7f2ea] p-3 text-sm font-bold text-[#8b5e3c]">
           {message}
@@ -90,6 +93,11 @@ export default function ClientAppointments({ customer, refreshKey = 0, loadAvail
                     ? 'por confirmar'
                     : appointment.status.toLowerCase()}
               </p>
+              {appointment.status === 'Pendiente' && !cancelPending && !proposal && (
+                <p className="mt-2 rounded-xl bg-white p-3 text-[15px] leading-snug text-[#3f3a33]">
+                  El salón confirmará tu cita pronto. Te avisamos aquí apenas quede lista.
+                </p>
+              )}
 
               {salonProposed && (
                 <div className="mt-3 space-y-3">
@@ -169,17 +177,23 @@ export default function ClientAppointments({ customer, refreshKey = 0, loadAvail
                   type="button"
                   disabled={busy === appointment.id}
                   onClick={() => {
-                    const reason = window.prompt('¿Por qué cancelas? (opcional)', '')
+                    const reason = window.prompt(
+                      'Vas a cancelar esta cita y la hora quedará libre para otra persona. ¿Por qué cancelas? (opcional)',
+                      '',
+                    )
                     if (reason === null) return
                     run(
                       appointment.id,
                       () => requestAppointmentCancellation(appointment.id, reason),
-                      'Pedimos la cancelación. El salón te confirmará.',
+                      (result) =>
+                        result?.status === 'Cancelada'
+                          ? 'Listo, cancelamos tu cita y la hora quedó libre. Gracias por avisar.'
+                          : 'Pedimos la cancelación. El salón te confirmará.',
                     )
                   }}
                   className="mt-3 min-h-11 rounded-xl border border-red-200 px-4 text-sm font-extrabold text-red-700 disabled:opacity-50"
                 >
-                  {busy === appointment.id ? 'Enviando…' : 'Pedir cancelación'}
+                  {busy === appointment.id ? 'Cancelando…' : 'Cancelar cita'}
                 </button>
               )}
             </li>

@@ -10,6 +10,7 @@ import {
   Palette,
   RotateCw,
   ScanLine,
+  Star,
   X,
 } from 'lucide-react'
 import QRCode from 'qrcode'
@@ -22,9 +23,7 @@ import ClientGuide from './ClientGuide'
 import { clientGuideDone, welcomeSeen } from '../../utils/tour'
 import { parseCardScan } from '../../utils/cardLinks'
 import GoldDust from '../effects/GoldDust'
-import CardPin from './CardPin'
 import CardDecorator from './CardDecorator'
-import { normalizePins, PIN_SLOTS } from '../../utils/cardPins'
 
 const QrScanner = lazy(() => import('../loyalty/QrScanner'))
 const nfcSupported = () => typeof window !== 'undefined' && 'NDEFReader' in window
@@ -100,10 +99,10 @@ export default function ClientHome({
   openTab,
   onSaveContact,
   onSaveFinish,
-  onSavePins,
   onSavePhoto,
   onRemovePhoto,
   loadPhotoUrl,
+  loadReputation,
 }) {
   const [tab, setTab] = useState('tarjeta')
   const [scanning, setScanning] = useState(false)
@@ -132,22 +131,17 @@ export default function ClientHome({
       setFinishError(error.message)
     }
   }
-  const [pins, setPins] = useState(() => normalizePins(customer?.card_pins))
-  const pinsKey = JSON.stringify(customer?.card_pins || [])
+  const [reputation, setReputation] = useState(null)
   useEffect(() => {
-    setPins(normalizePins(customer?.card_pins))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinsKey])
-  const changePins = async (next) => {
-    const previous = pins
-    setPins(next)
-    try {
-      await onSavePins?.(next)
-    } catch (error) {
-      setPins(previous)
-      throw error
+    let active = true
+    if (!customer?.id || !loadReputation) return undefined
+    Promise.resolve(loadReputation())
+      .then((value) => active && setReputation(value || null))
+      .catch(() => {})
+    return () => {
+      active = false
     }
-  }
+  }, [customer?.id, loadReputation])
   const [photoUrl, setPhotoUrl] = useState('')
   const photoPath = customer?.photo_path || ''
   useEffect(() => {
@@ -365,25 +359,6 @@ export default function ClientHome({
               >
                 <span className={`card3d__inner ${flipped ? 'is-flipped' : ''}`}>
                   <span className="client-card card3d__face" aria-hidden={flipped}>
-                    {pins.length > 0 && (
-                      <span className="card-pins">
-                        {pins.map((pin, index) => {
-                          const slot = PIN_SLOTS[index]
-                          return (
-                            <span
-                              key={`${pin.s}-${index}`}
-                              style={{
-                                left: `${slot.left}%`,
-                                top: `${slot.top}%`,
-                                '--pin-rotate': `${slot.rotate}deg`,
-                              }}
-                            >
-                              <CardPin shape={pin.s} color={pin.c} size={34} delay={index * 0.9} />
-                            </span>
-                          )
-                        })}
-                      </span>
-                    )}
                     <span className="flex items-start justify-between">
                       <span className="card3d__lift flex items-center gap-2.5">
                         <BrandMark size={46} />
@@ -453,6 +428,12 @@ export default function ClientHome({
           <p className="relative z-10 -mt-3 text-center text-[11px] text-[#8a8173]">
             Tu tarjeta es personal: los sellos y el 50% son para ti. Un sello por día.
           </p>
+          {reputation?.level === 'cumplido' && (
+            <p className="relative z-10 -mt-2 flex items-center gap-1.5 rounded-full border border-[#e4c88a]/30 px-3 py-1.5 text-xs font-bold text-[#e4c88a]">
+              <Star size={13} aria-hidden="true" className="fill-[#e4c88a]" /> Cliente cumplido: tus citas se confirman
+              solas
+            </p>
+          )}
           <div className="relative z-10 -mt-3 flex w-full flex-col items-center gap-3">
             <button
               type="button"
@@ -519,14 +500,8 @@ export default function ClientHome({
                 <p className="text-xs text-[#b9ae9c]" aria-live="polite">
                   Acabado: <span className="font-bold text-[#f7f2ea]">{getFinish(finish).label}</span>
                 </p>
-                {(onSavePins || onSavePhoto) && (
-                  <CardDecorator
-                    pins={pins}
-                    onChangePins={changePins}
-                    photoUrl={photoUrl}
-                    onSavePhoto={onSavePhoto}
-                    onRemovePhoto={onRemovePhoto}
-                  />
+                {onSavePhoto && (
+                  <CardDecorator photoUrl={photoUrl} onSavePhoto={onSavePhoto} onRemovePhoto={onRemovePhoto} />
                 )}
               </div>
             )}

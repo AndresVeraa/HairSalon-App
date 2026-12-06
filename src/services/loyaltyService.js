@@ -574,7 +574,6 @@ export const setMyContact = (phone, alias) => rpcOrThrow('set_my_contact', { p_p
 export const setMyCardFinish = (finish) => rpcOrThrow('set_my_card_finish', { p_finish: finish })
 
 // Tarjeta: pines y foto (bucket privado card-photos, carpeta del usuario).
-export const setMyCardPins = (pins) => rpcOrThrow('set_my_card_pins', { p_pins: pins })
 export const setMyCardPhoto = (path) => rpcOrThrow('set_my_card_photo', { p_path: path })
 
 export async function uploadMyCardPhoto(blob) {
@@ -602,3 +601,22 @@ export async function removeCardPhotoFile(path) {
   const client = requireSupabase()
   await client.storage.from('card-photos').remove([path])
 }
+
+// Reputación y confirmación automática de citas.
+export const getMyReputation = () => rpcOrThrow('get_my_reputation')
+export async function getCustomerReputations(customerIds) {
+  const ids = [...new Set((customerIds || []).filter(Boolean))]
+  if (!ids.length) return {}
+  const rows = await rpcOrThrow('get_customer_reputations', { p_ids: ids })
+  return Object.fromEntries((rows || []).map((row) => [row.customer_id, row.reputation]))
+}
+export const markAppointmentArrived = (appointmentId) =>
+  rpcOrThrow('mark_appointment_arrived', { p_appointment_id: appointmentId })
+export const runAppointmentRules = () => rpcOrThrow('run_appointment_rules')
+export async function getBookingRules() {
+  const client = requireSupabase()
+  const { data, error } = await client.from('booking_rules').select('*').eq('id', 1).maybeSingle()
+  if (error) throw error
+  return data
+}
+export const setAutoConfirm = (on) => rpcOrThrow('set_auto_confirm', { p_on: on })

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Crown, MoreHorizontal, Palette, Scissors, Sparkles, Wind } from 'lucide-react'
 import AdminView from './components/auth/AdminView'
+import AutoConfirmSettings from './components/settings/AutoConfirmSettings'
 import ClientView from './components/auth/ClientView'
 import LoginView from './components/auth/LoginView'
 import NewPasswordView from './components/auth/NewPasswordView'
@@ -60,8 +61,12 @@ import {
   acceptAppointmentProposal,
   proposeAppointmentTime,
   setMyCardFinish,
-  setMyCardPins,
   setMyCardPhoto,
+  getMyReputation,
+  getCustomerReputations,
+  markAppointmentArrived,
+  getBookingRules,
+  setAutoConfirm,
   uploadMyCardPhoto,
   getCardPhotoUrl,
   removeCardPhotoFile,
@@ -132,6 +137,7 @@ const demoPhotoUrl = (path) => path
 export default function App() {
   const [services, setServices] = useState(() => (isLocalDemoEnabled ? readServices() : []))
   const [appointments, setAppointments] = useState(() => (isLocalDemoEnabled ? readAppointments() : []))
+  const [reputations, setReputations] = useState({})
   const [staffMembers, setStaffMembers] = useState([])
   const [view, setView] = useState('list')
   const [showWalkIn, setShowWalkIn] = useState(false)
@@ -424,6 +430,22 @@ export default function App() {
   useEffect(() => {
     if (!isManager && view === 'settings') setView('list')
   }, [isManager, view])
+  // Reputación de los clientes con citas abiertas (para el equipo).
+  const reputationKey = useMemo(
+    () =>
+      [...new Set(appointments.filter((item) => item.customer_id).map((item) => item.customer_id))].sort().join(','),
+    [appointments],
+  )
+  useEffect(() => {
+    if (!isSupabaseConfigured || profile?.role !== 'admin' || !reputationKey) return undefined
+    let active = true
+    getCustomerReputations(reputationKey.split(','))
+      .then((map) => active && setReputations(map))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [reputationKey, profile?.role])
   // Guía del panel: una vez por celular, la primera vez que entra alguien del equipo.
   useEffect(() => {
     if (profile?.role !== 'admin') return undefined
@@ -890,6 +912,30 @@ export default function App() {
     setAppointmentActionLoadingId(null)
   }
 
+  // Botones de asistencia en "Hoy": devuelven la cita actualizada o lanzan el error.
+  const runTodayAction = async (appointment, call) => {
+    setAppointmentActionLoadingId(appointment.id)
+    try {
+      const updated = isSupabaseConfigured ? await call() : null
+      const merged = updated || appointment
+      setAppointments((current) => current.map((item) => (item.id === appointment.id ? { ...item, ...merged } : item)))
+      return merged
+    } finally {
+      setAppointmentActionLoadingId(null)
+    }
+  }
+  const todayActions = {
+    onConfirm: (appointment) =>
+      runTodayAction(appointment, () => updateAppointmentStatus(appointment.id, APPOINTMENT_STATUS.CONFIRMED)),
+    onReject: (appointmentId) => {
+      const appointment = appointments.find((item) => item.id === appointmentId)
+      return runTodayAction(appointment, () => updateAppointmentStatus(appointmentId, APPOINTMENT_STATUS.REJECTED))
+    },
+    onArrived: (appointment) => runTodayAction(appointment, () => markAppointmentArrived(appointment.id)),
+    onNoShow: (appointment) => runTodayAction(appointment, () => updateAppointmentStatus(appointment.id, 'No asistió')),
+    onStart: (appointment) => runTodayAction(appointment, () => startAppointment(appointment.id)),
+  }
+
   const createLoyaltyCustomer = async (formData) => {
     const generation = sessionGeneration.current
     const customer = createCustomer({
@@ -1160,6 +1206,10 @@ export default function App() {
         {role === 'admin' && view === 'list' && (
           <div className="space-y-6 animate-in fade-in duration-500">
             <AdminToday
+              {...todayActions}
+              onComplete={setCompletionAppointment}
+              reputations={reputations}
+              actionLoadingId={appointmentActionLoadingId}
               myName={myStaff?.name || ''}
               isManager={isManager}
               onGuide={() => setAdminGuide(true)}
@@ -1223,6 +1273,11 @@ export default function App() {
           >
             {isSupabaseConfigured && <PendingRedemptions />}
           </LoyaltyPanel>
+        )}
+        {role === 'admin' && view === 'settings' && isManager && isSupabaseConfigured && (
+          <div className="mb-5">
+            <AutoConfirmSettings loadRules={getBookingRules} onToggle={setAutoConfirm} />
+          </div>
         )}
         {role === 'admin' && view === 'settings' && isManager && (
           <SettingsPanel
@@ -1295,12 +1350,6 @@ export default function App() {
                 current.map((item, index) => (index === 0 ? { ...item, card_finish: finish } : item)),
               )
             }}
-            onSavePins={async (pins) => {
-              if (!isLocalDemoEnabled) await setMyCardPins(pins)
-              setCustomers((current) =>
-                current.map((item, index) => (index === 0 ? { ...item, card_pins: pins } : item)),
-              )
-            }}
             onSavePhoto={async (blob) => {
               const previous = customers[0]?.photo_path
               const path = isLocalDemoEnabled ? URL.createObjectURL(blob) : await uploadMyCardPhoto(blob)
@@ -1323,6 +1372,7 @@ export default function App() {
               )
             }}
             loadPhotoUrl={isLocalDemoEnabled ? demoPhotoUrl : getCardPhotoUrl}
+            loadReputation={isSupabaseConfigured ? getMyReputation : undefined}
             rewards={<ClientRewards customer={customers[0]} onCustomerUpdated={refreshCustomer} />}
             booking={
               <ClientAppointmentForm
@@ -1497,6 +1547,8 @@ export default function App() {
               onStart={(appointment) => updateAppointmentWorkflowStatus(appointment, 'En atención')}
               onComplete={setCompletionAppointment}
               onNoShow={(appointment) => updateAppointmentWorkflowStatus(appointment, 'No asistió')}
+              onArrived={(appointment) => runTodayAction(appointment, () => markAppointmentArrived(appointment.id))}
+              reputations={reputations}
               onWalkIn={() => setShowWalkIn((value) => !value)}
               actionLoadingId={appointmentActionLoadingId}
               actionError={appointmentActionError}

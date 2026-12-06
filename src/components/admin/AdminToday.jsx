@@ -1,10 +1,9 @@
-import { CalendarDays, HelpCircle, Plus, ScanLine } from 'lucide-react'
+import { HelpCircle, Plus, ScanLine } from 'lucide-react'
+import TodayAttendance from './TodayAttendance'
 import { BUSINESS_TIME_ZONE, getBusinessDateKey } from '../../utils/businessTime'
 
 const money = (value) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value || 0)
-const timeOf = (value) =>
-  new Date(value).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: BUSINESS_TIME_ZONE })
 const todayLabel = () =>
   new Intl.DateTimeFormat('es-CO', {
     weekday: 'long',
@@ -27,6 +26,14 @@ export default function AdminToday({
   myName = '',
   isManager = true,
   onGuide,
+  reputations,
+  actionLoadingId,
+  onConfirm,
+  onReject,
+  onArrived,
+  onNoShow,
+  onStart,
+  onComplete,
 }) {
   const todayKey = getBusinessDateKey()
   const today = appointments
@@ -35,6 +42,9 @@ export default function AdminToday({
         OPEN.includes(item.status) && getBusinessDateKey(new Date(item.date || item.appointment_date)) === todayKey,
     )
     .sort((a, b) => new Date(a.date || a.appointment_date) - new Date(b.date || b.appointment_date))
+  const allToday = appointments.filter(
+    (item) => getBusinessDateKey(new Date(item.date || item.appointment_date)) === todayKey,
+  )
   const pending = appointments.filter((item) => item.status === 'Pendiente').length
   const mine = staff.find((member) => member.name === myName)
   const served = isManager ? cash?.services?.length || 0 : mine?.count || 0
@@ -88,55 +98,20 @@ export default function AdminToday({
         </div>
 
         <div className="space-y-5 lg:order-1">
-          <section data-guide="agenda" aria-labelledby="hoy-agenda">
-            <div className="flex items-baseline justify-between">
-              <h2 id="hoy-agenda" className="font-sans text-[17px] font-extrabold">
-                Agenda
-              </h2>
-              <button type="button" onClick={onGoAgenda} className="min-h-11 text-sm font-bold text-[#8b5e3c]">
-                {today.length} hoy{pending ? ` · ${pending} por confirmar` : ''} ›
-              </button>
-            </div>
-            {!today.length ? (
-              <button
-                type="button"
-                onClick={onGoAgenda}
-                className="mt-1 flex w-full items-center gap-3 rounded-2xl border border-dashed border-[#cbbfa9] p-4 text-left text-sm font-bold text-[#5a534a]"
-              >
-                <CalendarDays size={20} aria-hidden="true" /> Sin citas para hoy. Los que llegan sin cita aparecen en
-                Llegadas.
-              </button>
-            ) : (
-              <ul className="mt-1 space-y-2">
-                {today.slice(0, 6).map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={onGoAgenda}
-                      className={`flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left ${
-                        item.status === 'Pendiente' ? 'border-[1.5px] border-[#c9a15c]' : 'border border-[#e2d8c8]'
-                      }`}
-                    >
-                      <span className="w-[5.5rem] shrink-0 whitespace-nowrap text-[15px] font-extrabold">
-                        {timeOf(item.date || item.appointment_date)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold">
-                          {item.client || item.client_name} · {item.type || item.service_type}
-                        </span>
-                        <span
-                          className={`block text-xs ${item.status === 'Pendiente' ? 'font-bold text-[#8b5e3c]' : 'text-[#5a534a]'}`}
-                        >
-                          {item.staffName || 'Cualquier profesional'} ·{' '}
-                          {item.status === 'Pendiente' ? 'por confirmar' : item.status.toLowerCase()}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <TodayAttendance
+            today={today}
+            allToday={allToday}
+            pending={pending}
+            reputations={reputations}
+            loadingId={actionLoadingId}
+            onGoAgenda={onGoAgenda}
+            onConfirm={onConfirm}
+            onReject={onReject}
+            onArrived={onArrived}
+            onNoShow={onNoShow}
+            onStart={onStart}
+            onComplete={onComplete}
+          />
 
           <section data-guide="summary" className="grid grid-cols-2 gap-3" aria-label="Resumen de hoy">
             <div className="rounded-[20px] border border-[#e2d8c8] bg-white p-4">
