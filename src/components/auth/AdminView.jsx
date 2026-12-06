@@ -29,10 +29,10 @@ export default function AdminView({
 
   return (
     <div className="brand-shell min-h-screen bg-[#f7f2ea] font-sans text-[#121212] lg:flex">
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#121212] px-4 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="hidden w-64 shrink-0 flex-col bg-[#121212] px-4 py-7 lg:sticky lg:top-0 lg:z-30 lg:flex lg:h-screen">
         <div className="mb-7 flex items-center justify-between gap-2 px-1">
           <BrandLockup size={34} textClass="text-[21px]" />
-          <div className="hidden lg:block" data-guide="bell">
+          <div className="sidebar-bell hidden lg:block" data-guide="bell">
             {bell}
           </div>
         </div>

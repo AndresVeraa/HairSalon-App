@@ -88,7 +88,7 @@ export default function NotificationBell({ onOpen, forSalon = false }) {
         )}
       </button>
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-3xl bg-[#121212] p-4 text-left text-[#f7f2ea] shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+        <div className="notif-panel fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-3xl bg-[#121212] p-4 text-left text-[#f7f2ea] shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
           <div className="flex items-center justify-between">
             <p className="font-serif text-xl font-bold italic text-[#e4c88a]">Avisos</p>
             <button
