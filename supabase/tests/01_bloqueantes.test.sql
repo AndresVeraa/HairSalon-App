@@ -5,6 +5,8 @@
 -- Si una prueba falla, el script se detiene con "FALLO: ...".
 
 begin;
+-- El freno contra bots se prueba aparte (15_seguridad).
+alter table public.enrollment_invitations disable trigger trg_throttle_enrollment_invitations;
 
 create or replace function pg_temp.as_user(p_uid uuid) returns void language plpgsql as $$
 begin

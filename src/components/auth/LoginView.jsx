@@ -77,6 +77,8 @@ export default function LoginView({
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [alias, setAlias] = useState('')
+  // Campo trampa: invisible para personas; si llega lleno, es un bot.
+  const [website, setWebsite] = useState('')
   const [password, setPassword] = useState('')
   // Entrada: el polvo dorado escribe "Hair Style" y luego rodea la tarjeta como un sello.
   const [dustShape, setDustShape] = useState(() =>
@@ -400,6 +402,11 @@ export default function LoginView({
           className="mt-6 space-y-5"
           onSubmit={(event) => {
             event.preventDefault()
+            if (website) {
+              setSentTo(email)
+              setStep('sent')
+              return
+            }
             sendLink({ mode: 'create', token: newCardToken, name, email, phone, alias })
           }}
         >
@@ -456,6 +463,16 @@ export default function LoginView({
               className={field}
             />
           </label>
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            className="absolute -left-[9999px] h-px w-px opacity-0"
+          />
           <button type="submit" disabled={sending || loading} className={primaryButton}>
             {sending ? 'Creando…' : 'Crear mi tarjeta'}
           </button>
