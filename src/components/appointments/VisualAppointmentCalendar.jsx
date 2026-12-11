@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, MessageCircle, Plus } from 'lucide-react'
 import SlotPicker from './SlotPicker'
 import ReputationChip from './ReputationChip'
-import { canCheckIn, checkInFrom } from '../../utils/reputation'
+import { canCheckIn, checkInFrom, isPastDay } from '../../utils/reputation'
 import {
   addBusinessDays,
   BUSINESS_TIME_ZONE,
@@ -346,7 +346,7 @@ export default function VisualAppointmentCalendar({
                       Llegó
                     </button>
                   )}
-                  {status === 'Confirmada' && !canCheckIn(appointment) && (
+                  {status === 'Confirmada' && !canCheckIn(appointment) && !isPastDay(appointment) && (
                     <span className="self-center text-sm font-bold text-[#5a534a]">
                       «Llegó» se activa desde las{' '}
                       {checkInFrom(appointment).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}

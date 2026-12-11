@@ -66,6 +66,7 @@ import {
   getMyReputation,
   getCustomerReputations,
   markAppointmentArrived,
+  closeOpenAppointment,
   getBookingRules,
   getAppointmentStatus,
   getSalonAlerts,
@@ -976,7 +977,24 @@ export default function App() {
     onArrived: (appointment) => runTodayAction(appointment, () => markAppointmentArrived(appointment.id)),
     onNoShow: (appointment) => runTodayAction(appointment, () => updateAppointmentStatus(appointment.id, 'No asistió')),
     onStart: (appointment) => runTodayAction(appointment, () => startAppointment(appointment.id)),
+    onClose: (appointment, outcome) => runTodayAction(appointment, () => closeOpenAppointment(appointment.id, outcome)),
   }
+
+  // «Terminar y cobrar» abre el formulario de cobro arriba de la pantalla en la que esté (Hoy o Agenda).
+  const openCompletion = (appointment) => {
+    setCompletionAppointment(appointment)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const completionForm = completionAppointment && (
+    <CompleteAppointmentForm
+      appointment={completionAppointment}
+      onSubmit={completeAppointment}
+      onCancel={() => setCompletionAppointment(null)}
+      loading={completionLoading}
+      error={completionError}
+      onCalculate={isSupabaseConfigured ? calculateServiceCheckout : undefined}
+    />
+  )
 
   const createLoyaltyCustomer = async (formData) => {
     const generation = sessionGeneration.current
@@ -1267,9 +1285,10 @@ export default function App() {
         )}
         {role === 'admin' && view === 'list' && (
           <div className="space-y-6 animate-in fade-in duration-500">
+            {completionForm}
             <AdminToday
               {...todayActions}
-              onComplete={setCompletionAppointment}
+              onComplete={openCompletion}
               reputations={reputations}
               actionLoadingId={appointmentActionLoadingId}
               myName={myStaff?.name || ''}
@@ -1571,16 +1590,7 @@ export default function App() {
                 error={walkInError}
               />
             )}
-            {completionAppointment && (
-              <CompleteAppointmentForm
-                appointment={completionAppointment}
-                onSubmit={completeAppointment}
-                onCancel={() => setCompletionAppointment(null)}
-                loading={completionLoading}
-                error={completionError}
-                onCalculate={isSupabaseConfigured ? calculateServiceCheckout : undefined}
-              />
-            )}
+            {completionForm}
             <div className="flex justify-end">
               {isLocalDemoEnabled && !isSupabaseConfigured && (
                 <button
@@ -1619,7 +1629,7 @@ export default function App() {
               onConfirm={confirmAppointment}
               onReject={rejectAppointment}
               onStart={(appointment) => updateAppointmentWorkflowStatus(appointment, 'En atención')}
-              onComplete={setCompletionAppointment}
+              onComplete={openCompletion}
               onNoShow={(appointment) => updateAppointmentWorkflowStatus(appointment, 'No asistió')}
               onArrived={(appointment) => runTodayAction(appointment, () => markAppointmentArrived(appointment.id))}
               reputations={reputations}

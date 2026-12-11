@@ -35,6 +35,7 @@ export default function AdminToday({
   onNoShow,
   onStart,
   onComplete,
+  onClose,
 }) {
   const todayKey = getBusinessDateKey()
   // Las de hoy, más las que quedaron abiertas de días anteriores (para cerrarlas: cobrar o «No vino»).
@@ -114,6 +115,7 @@ export default function AdminToday({
             onNoShow={onNoShow}
             onStart={onStart}
             onComplete={onComplete}
+            onClose={onClose}
           />
 
           <section data-guide="summary" className="grid grid-cols-2 gap-3" aria-label="Resumen de hoy">

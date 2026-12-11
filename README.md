@@ -68,6 +68,7 @@ Ejecuta en el SQL Editor de Supabase, en este orden:
 28. `supabase/migrations/20261211170000_whatsapp_alerts_duplicate_guard.sql` (aviso por WhatsApp a la dueña y freno de citas duplicadas)
 29. `supabase/migrations/20261211200000_telegram_alerts.sql` (avisos de citas nuevas por Telegram; reemplaza a CallMeBot)
 30. `supabase/migrations/20261211210000_attendance_guards.sql` («Llegó»/«Empezar» desde 1 hora antes; un cliente no puede estar en atención dos veces)
+31. `supabase/migrations/20261211220000_close_stale_appointments.sql` (citas abiertas de días anteriores: «No vino» o «Cerrar sin cobrar»)
 
 ### Datos reales del salón
 
@@ -252,6 +253,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/15_seguridad.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/16_whatsapp_duplicados.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/17_avisos_telegram.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/18_asistencia_horario.test.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/19_cerrar_citas_abiertas.test.sql
 bash supabase/tests/03b_concurrencia.sh   # dos reservas simultáneas; solo bases locales o de prueba
 ```
 

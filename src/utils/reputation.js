@@ -1,3 +1,4 @@
+import { getBusinessDateKey } from './businessTime'
 // Reputación del cliente (ver customer_reputation en 20261206150000_reputation_auto_confirm.sql).
 export const ON_TIME_MINUTES = 20
 
@@ -27,4 +28,6 @@ export const arrivedOnTime = (appointment) =>
 export const EARLY_CHECKIN_MINUTES = 60
 const whenOf = (appointment) => new Date(appointment?.date || appointment?.appointment_date)
 export const checkInFrom = (appointment) => new Date(whenOf(appointment).getTime() - EARLY_CHECKIN_MINUTES * 60000)
-export const canCheckIn = (appointment, now = new Date()) => checkInFrom(appointment) <= now
+// Una cita de un día anterior ya no admite «Llegó»: se cierra con «No vino» o «Cerrar sin cobrar».
+export const isPastDay = (appointment) => getBusinessDateKey(whenOf(appointment)) < getBusinessDateKey()
+export const canCheckIn = (appointment, now = new Date()) => !isPastDay(appointment) && checkInFrom(appointment) <= now

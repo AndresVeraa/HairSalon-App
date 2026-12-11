@@ -9,6 +9,8 @@ const timeOf = (value) =>
 const whenOf = (item) => item.date || item.appointment_date
 const dayOf = (value) =>
   new Date(value).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', timeZone: BUSINESS_TIME_ZONE })
+const shortDay = (value) =>
+  new Date(value).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', timeZone: BUSINESS_TIME_ZONE })
 const nameOf = (item) => (item.client || item.client_name || 'El cliente').split(' ')[0]
 
 const big = 'min-h-12 flex-1 rounded-xl px-3 text-[15px] font-extrabold disabled:opacity-50'
@@ -49,6 +51,7 @@ export default function TodayAttendance({
   onNoShow,
   onStart,
   onComplete,
+  onClose,
 }) {
   const [notice, setNotice] = useState('')
   const act = async (item, fn, message) => {
@@ -111,6 +114,11 @@ export default function TodayAttendance({
                 <div className="flex items-start gap-3">
                   <span className="w-[5.2rem] shrink-0 whitespace-nowrap text-[15px] font-extrabold">
                     {timeOf(whenOf(item))}
+                    {old && (
+                      <span className="block text-xs font-bold capitalize text-[#8a2a1b]">
+                        {shortDay(whenOf(item))}
+                      </span>
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
@@ -123,89 +131,132 @@ export default function TodayAttendance({
                     </span>
                     {old && (
                       <span className="mt-1 block rounded-lg bg-[#fbeae6] px-2 py-1 text-[13px] font-bold text-[#8a2a1b]">
-                        Quedó abierta del {dayOf(whenOf(item))}. Ciérrala para que no quede pendiente.
+                        Quedó abierta del {dayOf(whenOf(item))}. Ciérrala con uno de estos botones.
                       </span>
                     )}
-                    <span className="mt-1 block text-[13px] text-[#3f3a33]">{hint(item)}</span>
+                    {!old && <span className="mt-1 block text-[13px] text-[#3f3a33]">{hint(item)}</span>}
                   </span>
                 </div>
                 <div className="mt-2.5 flex gap-2">
-                  {item.status === 'Pendiente' && (
+                  {old ? (
                     <>
-                      <button
-                        type="button"
-                        disabled={loading}
-                        className={dark}
-                        onClick={() =>
-                          act(item, onConfirm, `Confirmada. A ${name} le llegó el aviso de que su cita quedó lista.`)
-                        }
-                      >
-                        ✓ Confirmar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={loading}
-                        className={light}
-                        onClick={() =>
-                          window.confirm(`¿Rechazar la cita de ${name}? Le llegará un aviso para pedir otra hora.`) &&
-                          act(item, (x) => onReject?.(x.id), `Rechazada. A ${name} le llegó el aviso.`)
-                        }
-                      >
-                        Rechazar
-                      </button>
-                    </>
-                  )}
-                  {item.status === 'Confirmada' && (
-                    <>
-                      {canCheckIn(item) && (
+                      {item.status === 'Confirmada' ? (
                         <button
                           type="button"
                           disabled={loading}
                           className={dark}
                           onClick={() =>
-                            act(item, onArrived, (updated) => {
-                              const at = updated.checked_in_at || new Date().toISOString()
-                              const ok = arrivedOnTime({ ...item, checked_in_at: at })
-                              return `Anotamos que ${name} llegó a las ${timeOf(at)} (${ok ? 'a tiempo' : 'tarde'}). Esto cuenta para su reputación.`
-                            })
-                          }
-                        >
-                          Llegó
-                        </button>
-                      )}
-                      {past && (
-                        <button
-                          type="button"
-                          disabled={loading}
-                          className={light}
-                          onClick={() =>
                             window.confirm(`¿Confirmas que ${name} no vino? Esto queda en su historial.`) &&
-                            act(
-                              item,
-                              onNoShow,
-                              `Anotamos que ${name} no vino. Su próxima cita la tendrá que confirmar alguien del salón.`,
-                            )
+                            act(item, (x) => onClose?.(x, 'no_vino'), `Listo: anotamos que ${name} no vino.`)
                           }
                         >
                           No vino
                         </button>
+                      ) : (
+                        <button type="button" disabled={loading} className={dark} onClick={() => onComplete?.(item)}>
+                          Sí se atendió: cobrar
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={loading}
+                        className={light}
+                        onClick={() =>
+                          window.confirm(
+                            `¿Cerrar la cita de ${name} sin cobrar? Úsalo si fue una prueba o un error. No afecta al cliente.`,
+                          ) && act(item, (x) => onClose?.(x, 'sin_cobrar'), `Listo: la cita de ${name} quedó cerrada.`)
+                        }
+                      >
+                        Cerrar sin cobrar
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {item.status === 'Pendiente' && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={loading}
+                            className={dark}
+                            onClick={() =>
+                              act(
+                                item,
+                                onConfirm,
+                                `Confirmada. A ${name} le llegó el aviso de que su cita quedó lista.`,
+                              )
+                            }
+                          >
+                            ✓ Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={loading}
+                            className={light}
+                            onClick={() =>
+                              window.confirm(
+                                `¿Rechazar la cita de ${name}? Le llegará un aviso para pedir otra hora.`,
+                              ) && act(item, (x) => onReject?.(x.id), `Rechazada. A ${name} le llegó el aviso.`)
+                            }
+                          >
+                            Rechazar
+                          </button>
+                        </>
+                      )}
+                      {item.status === 'Confirmada' && (
+                        <>
+                          {canCheckIn(item) && (
+                            <button
+                              type="button"
+                              disabled={loading}
+                              className={dark}
+                              onClick={() =>
+                                act(item, onArrived, (updated) => {
+                                  const at = updated.checked_in_at || new Date().toISOString()
+                                  const ok = arrivedOnTime({ ...item, checked_in_at: at })
+                                  return `Anotamos que ${name} llegó a las ${timeOf(at)} (${ok ? 'a tiempo' : 'tarde'}). Esto cuenta para su reputación.`
+                                })
+                              }
+                            >
+                              Llegó
+                            </button>
+                          )}
+                          {past && (
+                            <button
+                              type="button"
+                              disabled={loading}
+                              className={light}
+                              onClick={() =>
+                                window.confirm(`¿Confirmas que ${name} no vino? Esto queda en su historial.`) &&
+                                act(
+                                  item,
+                                  onNoShow,
+                                  `Anotamos que ${name} no vino. Su próxima cita la tendrá que confirmar alguien del salón.`,
+                                )
+                              }
+                            >
+                              No vino
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {item.status === 'En espera' && (
+                        <button
+                          type="button"
+                          disabled={loading}
+                          className={dark}
+                          onClick={() =>
+                            act(item, onStart, `Empezaste a atender a ${name}. Al terminar, toca «Cobrar».`)
+                          }
+                        >
+                          Empezar
+                        </button>
+                      )}
+                      {item.status === 'En atención' && (
+                        <button type="button" disabled={loading} className={dark} onClick={() => onComplete?.(item)}>
+                          Terminar y cobrar
+                        </button>
                       )}
                     </>
-                  )}
-                  {item.status === 'En espera' && (
-                    <button
-                      type="button"
-                      disabled={loading}
-                      className={dark}
-                      onClick={() => act(item, onStart, `Empezaste a atender a ${name}. Al terminar, toca «Cobrar».`)}
-                    >
-                      Empezar
-                    </button>
-                  )}
-                  {item.status === 'En atención' && (
-                    <button type="button" disabled={loading} className={dark} onClick={() => onComplete?.(item)}>
-                      Terminar y cobrar
-                    </button>
                   )}
                 </div>
               </li>

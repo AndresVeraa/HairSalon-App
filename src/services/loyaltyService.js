@@ -612,6 +612,8 @@ export async function getCustomerReputations(customerIds) {
 }
 export const markAppointmentArrived = (appointmentId) =>
   rpcOrThrow('mark_appointment_arrived', { p_appointment_id: appointmentId })
+export const closeOpenAppointment = (appointmentId, outcome) =>
+  rpcOrThrow('close_open_appointment', { p_appointment_id: appointmentId, p_outcome: outcome })
 export const runAppointmentRules = () => rpcOrThrow('run_appointment_rules')
 export async function getBookingRules() {
   const client = requireSupabase()
