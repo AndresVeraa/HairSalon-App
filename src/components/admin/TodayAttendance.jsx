@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import ReputationChip from '../appointments/ReputationChip'
-import { arrivedOnTime } from '../../utils/reputation'
-import { BUSINESS_TIME_ZONE } from '../../utils/businessTime'
+import { arrivedOnTime, canCheckIn, checkInFrom } from '../../utils/reputation'
+import { BUSINESS_TIME_ZONE, getBusinessDateKey } from '../../utils/businessTime'
 
 const timeOf = (value) =>
   new Date(value).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: BUSINESS_TIME_ZONE })
 const whenOf = (item) => item.date || item.appointment_date
+const dayOf = (value) =>
+  new Date(value).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', timeZone: BUSINESS_TIME_ZONE })
 const nameOf = (item) => (item.client || item.client_name || 'El cliente').split(' ')[0]
 
 const big = 'min-h-12 flex-1 rounded-xl px-3 text-[15px] font-extrabold disabled:opacity-50'
@@ -18,6 +20,8 @@ function hint(item) {
   if (item.status === 'Pendiente') return 'Confírmala o recházala. Al cliente le llega el aviso.'
   if (item.status === 'Confirmada') {
     const past = new Date(whenOf(item)) < new Date()
+    if (!canCheckIn(item))
+      return `Podrás tocar «Llegó» desde las ${timeOf(checkInFrom(item))} (una hora antes de la cita).`
     return past
       ? 'Ya pasó la hora. Toca «Llegó» si está aquí o «No vino» si no llegó.'
       : 'Cuando llegue, toca «Llegó»: así anotamos su hora de llegada.'
@@ -98,6 +102,7 @@ export default function TodayAttendance({
             const loading = loadingId === item.id
             const past = new Date(whenOf(item)) < new Date()
             const name = nameOf(item)
+            const old = getBusinessDateKey(new Date(whenOf(item))) < getBusinessDateKey()
             return (
               <li
                 key={item.id}
@@ -116,6 +121,11 @@ export default function TodayAttendance({
                       {item.type || item.service_type} · {item.staffName || 'Cualquier profesional'}
                       {item.auto_confirmed ? ' · se confirmó sola' : ''}
                     </span>
+                    {old && (
+                      <span className="mt-1 block rounded-lg bg-[#fbeae6] px-2 py-1 text-[13px] font-bold text-[#8a2a1b]">
+                        Quedó abierta del {dayOf(whenOf(item))}. Ciérrala para que no quede pendiente.
+                      </span>
+                    )}
                     <span className="mt-1 block text-[13px] text-[#3f3a33]">{hint(item)}</span>
                   </span>
                 </div>
@@ -147,20 +157,22 @@ export default function TodayAttendance({
                   )}
                   {item.status === 'Confirmada' && (
                     <>
-                      <button
-                        type="button"
-                        disabled={loading}
-                        className={dark}
-                        onClick={() =>
-                          act(item, onArrived, (updated) => {
-                            const at = updated.checked_in_at || new Date().toISOString()
-                            const ok = arrivedOnTime({ ...item, checked_in_at: at })
-                            return `Anotamos que ${name} llegó a las ${timeOf(at)} (${ok ? 'a tiempo' : 'tarde'}). Esto cuenta para su reputación.`
-                          })
-                        }
-                      >
-                        Llegó
-                      </button>
+                      {canCheckIn(item) && (
+                        <button
+                          type="button"
+                          disabled={loading}
+                          className={dark}
+                          onClick={() =>
+                            act(item, onArrived, (updated) => {
+                              const at = updated.checked_in_at || new Date().toISOString()
+                              const ok = arrivedOnTime({ ...item, checked_in_at: at })
+                              return `Anotamos que ${name} llegó a las ${timeOf(at)} (${ok ? 'a tiempo' : 'tarde'}). Esto cuenta para su reputación.`
+                            })
+                          }
+                        >
+                          Llegó
+                        </button>
+                      )}
                       {past && (
                         <button
                           type="button"

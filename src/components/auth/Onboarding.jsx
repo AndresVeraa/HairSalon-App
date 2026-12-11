@@ -163,10 +163,10 @@ export default function Onboarding({ onCreate, onLogin, onClose }) {
         {last ? (
           <div className="space-y-3">
             <button type="button" onClick={() => finish(onCreate)} className="tour__primary">
-              Es mi primera vez: crear mi tarjeta
+              Crear cuenta
             </button>
             <button type="button" onClick={() => finish(onLogin)} className="tour__secondary">
-              Ya tengo tarjeta: entrar
+              Iniciar sesión
             </button>
           </div>
         ) : (

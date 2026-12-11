@@ -22,3 +22,9 @@ export const arrivedOnTime = (appointment) =>
   !appointment?.checked_in_at ||
   new Date(appointment.checked_in_at) - new Date(appointment.date || appointment.appointment_date) <=
     ON_TIME_MINUTES * 60000
+
+// «Llegó» y «Empezar» se habilitan desde 1 hora antes de la cita (igual que en la base de datos).
+export const EARLY_CHECKIN_MINUTES = 60
+const whenOf = (appointment) => new Date(appointment?.date || appointment?.appointment_date)
+export const checkInFrom = (appointment) => new Date(whenOf(appointment).getTime() - EARLY_CHECKIN_MINUTES * 60000)
+export const canCheckIn = (appointment, now = new Date()) => checkInFrom(appointment) <= now

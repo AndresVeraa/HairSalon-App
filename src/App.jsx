@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Crown, MoreHorizontal, Palette, Scissors, Sparkles, Wind } from 'lucide-react'
 import AdminView from './components/auth/AdminView'
 import AutoConfirmSettings from './components/settings/AutoConfirmSettings'
-import WhatsappAlertSettings from './components/settings/WhatsappAlertSettings'
+import TelegramAlertSettings from './components/settings/TelegramAlertSettings'
 import ClientView from './components/auth/ClientView'
 import LoginView from './components/auth/LoginView'
 import NewPasswordView from './components/auth/NewPasswordView'
@@ -68,9 +68,12 @@ import {
   markAppointmentArrived,
   getBookingRules,
   getAppointmentStatus,
-  getWhatsappAlerts,
-  setWhatsappAlerts,
-  testWhatsappAlert,
+  getSalonAlerts,
+  setTelegramToken,
+  telegramLinkStart,
+  telegramLinkFinish,
+  setSalonAlertsEnabled,
+  testSalonAlert,
   setAutoConfirm,
   uploadMyCardPhoto,
   getCardPhotoUrl,
@@ -1337,7 +1340,16 @@ export default function App() {
           <div className="mb-5">
             <AutoConfirmSettings loadRules={getBookingRules} onToggle={setAutoConfirm} />
             <div className="mt-5">
-              <WhatsappAlertSettings load={getWhatsappAlerts} save={setWhatsappAlerts} test={testWhatsappAlert} />
+              <TelegramAlertSettings
+                api={{
+                  load: getSalonAlerts,
+                  saveToken: setTelegramToken,
+                  linkStart: telegramLinkStart,
+                  linkFinish: telegramLinkFinish,
+                  setEnabled: setSalonAlertsEnabled,
+                  test: testSalonAlert,
+                }}
+              />
             </div>
           </div>
         )}

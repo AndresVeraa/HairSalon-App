@@ -631,7 +631,10 @@ export async function getAppointmentStatus(appointmentId) {
 }
 
 // Avisos por WhatsApp a la dueña (CallMeBot).
-export const getWhatsappAlerts = () => rpcOrThrow('get_whatsapp_alerts')
-export const setWhatsappAlerts = ({ phone, apikey, enabled }) =>
-  rpcOrThrow('set_whatsapp_alerts', { p_phone: phone, p_apikey: apikey || null, p_enabled: enabled })
-export const testWhatsappAlert = () => rpcOrThrow('test_whatsapp_alert')
+// Avisos de citas nuevas por Telegram (el token nunca vuelve al navegador).
+export const getSalonAlerts = () => rpcOrThrow('get_salon_alerts')
+export const setTelegramToken = (token) => rpcOrThrow('set_telegram_token', { p_token: token })
+export const telegramLinkStart = () => rpcOrThrow('telegram_link_start')
+export const telegramLinkFinish = () => rpcOrThrow('telegram_link_finish')
+export const setSalonAlertsEnabled = (enabled) => rpcOrThrow('set_salon_alerts_enabled', { p_enabled: enabled })
+export const testSalonAlert = () => rpcOrThrow('test_whatsapp_alert')

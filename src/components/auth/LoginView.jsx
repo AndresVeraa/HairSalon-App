@@ -235,10 +235,10 @@ export default function LoginView({
         </p>
         <div className="mt-7 space-y-3">
           <button type="button" className={primaryButton} onClick={() => goTo('email')}>
-            <Mail size={20} /> Ya tengo tarjeta: entrar
+            <Mail size={20} /> Iniciar sesión
           </button>
           <button type="button" className={secondaryButton} onClick={() => goTo('create')}>
-            Es mi primera vez: crear mi tarjeta
+            Crear cuenta
           </button>
         </div>
         {noticeBox}
@@ -272,15 +272,17 @@ export default function LoginView({
             )
           })}
         </ol>
-        <p className="mt-6 text-lg font-bold text-[#121212]">¿Es tu primera vez aquí?</p>
-        <div className="mt-3 space-y-3">
+        <div className="mt-6 space-y-3">
           <button type="button" className={primaryButton} onClick={() => goTo('create')}>
-            Sí, crear mi tarjeta
+            Crear cuenta
           </button>
           <button type="button" className={secondaryButton} onClick={() => goTo('email')}>
-            <Mail size={22} /> No, ya tengo tarjeta: entrar
+            <Mail size={22} /> Iniciar sesión
           </button>
         </div>
+        <p className="mt-3 text-center text-base text-[#3f3a33]">
+          ¿Primera vez? Toca <b>Crear cuenta</b>. ¿Ya tienes tarjeta? Toca <b>Iniciar sesión</b>.
+        </p>
         {noticeBox}
         <div className="mt-5 flex flex-col gap-1 border-t border-[#121212]/10 pt-4">
           <button type="button" className={textButton} onClick={() => goTo('scan')}>
@@ -358,7 +360,7 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Entrar a mi tarjeta')}
+        {heading('Iniciar sesión')}
         <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
           Escribe el correo con el que creaste tu tarjeta. Te enviamos un correo con un botón para entrar. No necesitas
           contraseña.
@@ -394,7 +396,7 @@ export default function LoginView({
     panel = (
       <>
         {back()}
-        {heading('Crea tu tarjeta')}
+        {heading('Crear cuenta')}
         <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
           Llena estos 3 datos. Solo se hace una vez y empiezas con 10 puntos de regalo.
         </p>
@@ -474,7 +476,7 @@ export default function LoginView({
             className="absolute -left-[9999px] h-px w-px opacity-0"
           />
           <button type="submit" disabled={sending || loading} className={primaryButton}>
-            {sending ? 'Creando…' : 'Crear mi tarjeta'}
+            {sending ? 'Creando…' : 'Crear cuenta'}
           </button>
         </form>
         {clientProblem}

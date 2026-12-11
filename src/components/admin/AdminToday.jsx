@@ -13,6 +13,7 @@ const todayLabel = () =>
   }).format(new Date())
 
 const OPEN = ['Pendiente', 'Confirmada', 'En espera', 'En atención']
+const STALE = ['Confirmada', 'En espera', 'En atención']
 
 // Inicio del salón en el orden que pidió la dueña: agenda, atendidos y lo ganado.
 export default function AdminToday({
@@ -36,11 +37,13 @@ export default function AdminToday({
   onComplete,
 }) {
   const todayKey = getBusinessDateKey()
+  // Las de hoy, más las que quedaron abiertas de días anteriores (para cerrarlas: cobrar o «No vino»).
   const today = appointments
-    .filter(
-      (item) =>
-        OPEN.includes(item.status) && getBusinessDateKey(new Date(item.date || item.appointment_date)) === todayKey,
-    )
+    .filter((item) => {
+      const key = getBusinessDateKey(new Date(item.date || item.appointment_date))
+      if (key === todayKey) return OPEN.includes(item.status)
+      return key < todayKey && STALE.includes(item.status)
+    })
     .sort((a, b) => new Date(a.date || a.appointment_date) - new Date(b.date || b.appointment_date))
   const allToday = appointments.filter(
     (item) => getBusinessDateKey(new Date(item.date || item.appointment_date)) === todayKey,
