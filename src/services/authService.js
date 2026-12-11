@@ -14,6 +14,23 @@ export async function signIn({ email, password }) {
   return data
 }
 
+// Los correos (entrar, crear cuenta, cambiar contraseña) traen un enlace a la propia app
+// (…vercel.app/?token_hash=…&type=…) en vez de a supabase.co: así no parecen spam.
+// Aquí se canjea ese código por la sesión y se limpia la dirección.
+export async function consumeEmailLink() {
+  if (!isSupabaseConfigured || !supabase || typeof window === 'undefined') return null
+  const url = new URL(window.location.href)
+  const tokenHash = url.searchParams.get('token_hash')
+  const type = url.searchParams.get('type')
+  if (!tokenHash || !type) return null
+  url.searchParams.delete('token_hash')
+  url.searchParams.delete('type')
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+  if (error) throw new Error('Este enlace ya se usó o venció. Pide uno nuevo desde «Iniciar sesión».')
+  return type
+}
+
 export async function requestClientMagicLink(email, { allowSignUp = true } = {}) {
   const client = requireSupabase()
   const { error } = await client.auth.signInWithOtp({

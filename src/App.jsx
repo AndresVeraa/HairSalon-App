@@ -36,6 +36,7 @@ import {
   claimPendingEnrollment,
   createEnrollmentInvitation,
   getCurrentProfile,
+  consumeEmailLink,
   getCurrentSession,
   requestClientMagicLink,
   signIn,
@@ -134,7 +135,8 @@ const isTeamSession = (session) => {
     return false
   }
 }
-const RECOVERY_IN_URL = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
+const RECOVERY_IN_URL =
+  typeof window !== 'undefined' && /type=recovery/.test(window.location.hash + window.location.search)
 const ClientAppointmentForm = lazy(() => import('./components/client/ClientAppointmentForm'))
 const ClientRewards = lazy(() => import('./components/client/ClientRewards'))
 const SettingsPanel = lazy(() => import('./components/settings/SettingsPanel'))
@@ -298,7 +300,9 @@ export default function App() {
         if (active && generation === sessionGeneration.current) setAuthLoading(false)
       }
     }
-    getCurrentSession()
+    consumeEmailLink()
+      .catch((error) => active && setAuthError(error.message))
+      .then(() => getCurrentSession())
       .then((currentSession) => synchronizeSession(currentSession))
       .catch((error) => {
         if (active) setAuthError(error.message)
