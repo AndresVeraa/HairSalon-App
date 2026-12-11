@@ -987,12 +987,14 @@ export default function App() {
   }
   const completionForm = completionAppointment && (
     <CompleteAppointmentForm
+      key={completionAppointment.id}
       appointment={completionAppointment}
       onSubmit={completeAppointment}
       onCancel={() => setCompletionAppointment(null)}
       loading={completionLoading}
       error={completionError}
       onCalculate={isSupabaseConfigured ? calculateServiceCheckout : undefined}
+      catalog={remoteServiceTypes}
     />
   )
 

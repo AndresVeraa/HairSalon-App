@@ -76,7 +76,8 @@ export default function TodayAttendance({
           Citas y asistencia de hoy
         </h2>
         <button type="button" onClick={onGoAgenda} className="min-h-11 text-sm font-bold text-[#8b5e3c]">
-          {today.length} hoy{pending ? ` · ${pending} por confirmar` : ''} ›
+          {today.filter((item) => getBusinessDateKey(new Date(whenOf(item))) === getBusinessDateKey()).length} hoy
+          {pending ? ` · ${pending} por confirmar` : ''} ›
         </button>
       </div>
       {(arrivedOk > 0 || arrivedLate > 0 || noShow > 0) && (
