@@ -620,3 +620,18 @@ export async function getBookingRules() {
   return data
 }
 export const setAutoConfirm = (on) => rpcOrThrow('set_auto_confirm', { p_on: on })
+
+// Estado actual de una cita (p. ej. si se confirmó sola al crearla).
+export async function getAppointmentStatus(appointmentId) {
+  if (!appointmentId) return null
+  const client = requireSupabase()
+  const { data, error } = await client.from('appointments').select('status').eq('id', appointmentId).maybeSingle()
+  if (error) return null
+  return data?.status || null
+}
+
+// Avisos por WhatsApp a la dueña (CallMeBot).
+export const getWhatsappAlerts = () => rpcOrThrow('get_whatsapp_alerts')
+export const setWhatsappAlerts = ({ phone, apikey, enabled }) =>
+  rpcOrThrow('set_whatsapp_alerts', { p_phone: phone, p_apikey: apikey || null, p_enabled: enabled })
+export const testWhatsappAlert = () => rpcOrThrow('test_whatsapp_alert')

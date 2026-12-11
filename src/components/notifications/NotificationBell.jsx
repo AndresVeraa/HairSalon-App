@@ -3,7 +3,8 @@ import { Bell, MessageCircle, X } from 'lucide-react'
 import { getMyNotifications, markNotificationsRead } from '../../services/loyaltyService'
 import { supabase } from '../../lib/supabaseClient'
 
-const POLL_MS = 20000
+// Respaldo del tiempo real: cada 60 s (menos peticiones a Supabase).
+const POLL_MS = 60000
 const ago = (iso) => {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
   if (minutes < 1) return 'ahora'
@@ -23,6 +24,7 @@ export default function NotificationBell({ onOpen, forSalon = false }) {
   const [items, setItems] = useState([])
   const [open, setOpen] = useState(false)
   const known = useRef(null)
+  const rootRef = useRef(null)
 
   const load = useCallback(async () => {
     try {
@@ -43,14 +45,20 @@ export default function NotificationBell({ onOpen, forSalon = false }) {
 
   useEffect(() => {
     load()
-    const timer = window.setInterval(() => document.visibilityState === 'visible' && load(), POLL_MS)
+    // La campana que está oculta (la del celular en computador o al revés) no consulta.
+    const visible = () => document.visibilityState === 'visible' && rootRef.current?.offsetParent !== null
+    const timer = window.setInterval(() => visible() && load(), POLL_MS)
     // Al instante con Supabase Realtime; el ciclo de arriba queda de respaldo.
     // Cada campana usa su propio canal: el administrador tiene dos (menú lateral y barra del celular).
     let channel = null
     try {
       channel = supabase
         ?.channel(`avisos-${Math.random().toString(36).slice(2)}`)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => load())
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications' },
+          () => visible() && load(),
+        )
         .subscribe()
     } catch {
       channel = null // sin tiempo real: el ciclo de 20 s sigue funcionando
@@ -72,7 +80,7 @@ export default function NotificationBell({ onOpen, forSalon = false }) {
   }
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         onClick={toggle}

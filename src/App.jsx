@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Crown, MoreHorizontal, Palette, Scissors, Sparkles, Wind } from 'lucide-react'
 import AdminView from './components/auth/AdminView'
 import AutoConfirmSettings from './components/settings/AutoConfirmSettings'
+import WhatsappAlertSettings from './components/settings/WhatsappAlertSettings'
 import ClientView from './components/auth/ClientView'
 import LoginView from './components/auth/LoginView'
 import NewPasswordView from './components/auth/NewPasswordView'
@@ -66,6 +67,10 @@ import {
   getCustomerReputations,
   markAppointmentArrived,
   getBookingRules,
+  getAppointmentStatus,
+  getWhatsappAlerts,
+  setWhatsappAlerts,
+  testWhatsappAlert,
   setAutoConfirm,
   uploadMyCardPhoto,
   getCardPhotoUrl,
@@ -138,6 +143,20 @@ export default function App() {
   const [services, setServices] = useState(() => (isLocalDemoEnabled ? readServices() : []))
   const [appointments, setAppointments] = useState(() => (isLocalDemoEnabled ? readAppointments() : []))
   const [reputations, setReputations] = useState({})
+  // Botones de citas: una sola acción a la vez por cita (evita dobles y triples toques).
+  const actionsInFlight = useRef(new Set())
+  const guardAction =
+    (fn, idOf) =>
+    async (...args) => {
+      const id = idOf(...args)
+      if (actionsInFlight.current.has(id)) return undefined
+      actionsInFlight.current.add(id)
+      try {
+        return await fn(...args)
+      } finally {
+        actionsInFlight.current.delete(id)
+      }
+    }
   const [staffMembers, setStaffMembers] = useState([])
   const [view, setView] = useState('list')
   const [showWalkIn, setShowWalkIn] = useState(false)
@@ -497,17 +516,23 @@ export default function App() {
     if (!isSupabaseConfigured || profile?.role !== 'admin') return undefined
     let active = true
     // Las citas que reservan los clientes llegan solas: se recargan al abrir
-    // la vista y cada 20 s mientras la pestaña está visible.
-    const load = () =>
+    // la vista, con cada aviso y cada 60 s mientras la pestaña está visible.
+    let lastLoad = 0
+    const load = () => {
+      // Varias señales a la vez (dos campanas, tiempo real) cuentan como una sola recarga.
+      if (Date.now() - lastLoad < 3000) return
+      lastLoad = Date.now()
       listAppointments()
         .then((remoteAppointments) => active && setAppointments(remoteAppointments.map(mapRemoteAppointment)))
         .catch((error) => {
           if (active) setAuthError(error.message)
         })
+    }
     load()
+    // Respaldo cada 60 s: los avisos en tiempo real ya recargan al instante.
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') load()
-    }, 20000)
+    }, 60000)
     window.addEventListener('hairstyle:aviso', load)
     return () => {
       active = false
@@ -696,7 +721,7 @@ export default function App() {
     return <Icon className="w-6 h-6" />
   }
 
-  const confirmAppointment = async (appointment) => {
+  const confirmAppointmentRaw = async (appointment) => {
     const generation = sessionGeneration.current
     setAppointmentActionLoadingId(appointment.id)
     setAppointmentActionError(null)
@@ -743,7 +768,7 @@ export default function App() {
     }
   }
 
-  const updateAppointmentWorkflowStatus = async (appointment, status) => {
+  const updateAppointmentWorkflowStatusRaw = async (appointment, status) => {
     const generation = sessionGeneration.current
     setAppointmentActionLoadingId(appointment.id)
     setAppointmentActionError(null)
@@ -769,7 +794,18 @@ export default function App() {
     }
   }
 
+  const walkInRef = useRef(false)
   const registerWalkIn = async (details) => {
+    // Un toque = una llegada, aunque se toque varias veces seguidas.
+    if (walkInRef.current) return
+    walkInRef.current = true
+    try {
+      await registerWalkInOnce(details)
+    } finally {
+      walkInRef.current = false
+    }
+  }
+  const registerWalkInOnce = async (details) => {
     const generation = sessionGeneration.current
     setWalkInLoading(true)
     setWalkInError('')
@@ -890,7 +926,7 @@ export default function App() {
     }
   }
 
-  const rejectAppointment = async (appointmentId) => {
+  const rejectAppointmentRaw = async (appointmentId) => {
     const generation = sessionGeneration.current
     setAppointmentActionLoadingId(appointmentId)
     setAppointmentActionError(null)
@@ -914,6 +950,8 @@ export default function App() {
 
   // Botones de asistencia en "Hoy": devuelven la cita actualizada o lanzan el error.
   const runTodayAction = async (appointment, call) => {
+    if (actionsInFlight.current.has(appointment.id)) return appointment
+    actionsInFlight.current.add(appointment.id)
     setAppointmentActionLoadingId(appointment.id)
     try {
       const updated = isSupabaseConfigured ? await call() : null
@@ -921,6 +959,7 @@ export default function App() {
       setAppointments((current) => current.map((item) => (item.id === appointment.id ? { ...item, ...merged } : item)))
       return merged
     } finally {
+      actionsInFlight.current.delete(appointment.id)
       setAppointmentActionLoadingId(null)
     }
   }
@@ -1068,28 +1107,48 @@ export default function App() {
     }
   }
 
+  const clientBookingRef = useRef(false)
   const handleClientAppointment = async (details) => {
+    if (clientBookingRef.current) return false
+    clientBookingRef.current = true
     setAppointmentLoading(true)
     setAppointmentMessage('')
     try {
       const validationError = validateAppointmentRequest(details.appointmentDate)
       if (validationError) throw new Error(validationError)
       const appointmentDate = new Date(details.appointmentDate)
-      await createAppointment({
+      const created = await createAppointment({
         ...details,
         appointmentDate: appointmentDate.toISOString(),
         durationMinutes: getServiceDurationMinutes(details.serviceType, effectiveSettings.serviceCatalog),
       })
-      setAppointmentMessage('Tu solicitud fue enviada. Te contactaremos para confirmar el horario.')
+      // La confirmación automática corre en la base: se lee el estado final.
+      const confirmed = created?.status === 'Confirmada' || (await getAppointmentStatus(created?.id)) === 'Confirmada'
+      setAppointmentMessage(
+        confirmed
+          ? '¡Listo! Tu cita quedó confirmada. La ves arriba, en «Mis citas».'
+          : 'Listo, pediste tu cita. El salón la confirmará pronto; la ves arriba, en «Mis citas».',
+      )
+      window.dispatchEvent(new CustomEvent('hairstyle:aviso'))
+      return true
     } catch (error) {
       setAppointmentMessage(error.message)
+      return false
     } finally {
+      clientBookingRef.current = false
       setAppointmentLoading(false)
     }
   }
 
   const loadAppointmentAvailability = ({ date, durationMinutes, staffId, serviceType }) =>
     getAppointmentSlotGrid({ date, durationMinutes, staffId, serviceType })
+
+  const confirmAppointment = guardAction(confirmAppointmentRaw, (appointment) => appointment.id)
+  const rejectAppointment = guardAction(rejectAppointmentRaw, (appointmentId) => appointmentId)
+  const updateAppointmentWorkflowStatus = guardAction(
+    updateAppointmentWorkflowStatusRaw,
+    (appointment) => appointment.id,
+  )
 
   if (!isSupabaseConfigured && !isLocalDemoEnabled) {
     return (
@@ -1277,6 +1336,9 @@ export default function App() {
         {role === 'admin' && view === 'settings' && isManager && isSupabaseConfigured && (
           <div className="mb-5">
             <AutoConfirmSettings loadRules={getBookingRules} onToggle={setAutoConfirm} />
+            <div className="mt-5">
+              <WhatsappAlertSettings load={getWhatsappAlerts} save={setWhatsappAlerts} test={testWhatsappAlert} />
+            </div>
           </div>
         )}
         {role === 'admin' && view === 'settings' && isManager && (

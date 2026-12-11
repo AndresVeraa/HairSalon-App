@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { listActiveRewards, listCustomerRedemptions, redeemReward } from '../../services/loyaltyService'
 
 export default function ClientRewards({ customer, onCustomerUpdated }) {
@@ -17,7 +17,11 @@ export default function ClientRewards({ customer, onCustomerUpdated }) {
       .catch((error) => setMessage(error.message))
   }, [customer?.id, customer?.total_points])
 
+  const redeemingRef = useRef(false)
   const handleRedeem = async (reward) => {
+    // Un toque = un canje, aunque se toque varias veces seguidas.
+    if (redeemingRef.current) return
+    redeemingRef.current = true
     setMessage('')
     setRedeemingRewardId(reward.id)
     try {
@@ -37,6 +41,7 @@ export default function ClientRewards({ customer, onCustomerUpdated }) {
     } catch (error) {
       setMessage(error.message)
     } finally {
+      redeemingRef.current = false
       setRedeemingRewardId(null)
     }
   }

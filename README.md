@@ -65,6 +65,7 @@ Ejecuta en el SQL Editor de Supabase, en este orden:
 25. `supabase/migrations/20261206120000_card_photo_pins.sql` (foto del cliente en bucket privado y pines de la tarjeta)
 26. `supabase/migrations/20261206150000_reputation_auto_confirm.sql` (reputación del cliente, citas que se confirman solas, asistencia)
 27. `supabase/migrations/20261208230000_security_hardening.sql` (freno contra bots en el registro y servicios visibles solo para su dueño)
+28. `supabase/migrations/20261211170000_whatsapp_alerts_duplicate_guard.sql` (aviso por WhatsApp a la dueña y freno de citas duplicadas)
 
 ### Datos reales del salón
 
@@ -246,6 +247,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/12_tarjeta_personal.te
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/13_tarjeta_foto_pines.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/14_reputacion_autoconfirmacion.test.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/15_seguridad.test.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/16_whatsapp_duplicados.test.sql
 bash supabase/tests/03b_concurrencia.sh   # dos reservas simultáneas; solo bases locales o de prueba
 ```
 

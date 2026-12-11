@@ -54,6 +54,8 @@ export default function ClientAppointmentForm({
   const [availabilityError, setAvailabilityError] = useState('')
   const [bookableStaff, setBookableStaff] = useState([])
   const loadRef = useRef(loadAvailability)
+  // Evita que un doble o triple toque cree varias citas.
+  const sendingRef = useRef(false)
   loadRef.current = loadAvailability
 
   useEffect(() => {
@@ -127,15 +129,25 @@ export default function ClientAppointmentForm({
     setStep(2)
   }
 
-  const submitAppointment = () => {
-    if (!selectedSlot) return
-    onSubmit({
-      customerId: customer?.id,
-      clientName: customer?.name,
-      serviceType,
-      staffId: selectedSlot.staff_id,
-      appointmentDate: selectedSlot.slot,
-    })
+  const submitAppointment = async () => {
+    if (!selectedSlot || sendingRef.current) return
+    sendingRef.current = true
+    try {
+      const ok = await onSubmit({
+        customerId: customer?.id,
+        clientName: customer?.name,
+        serviceType,
+        staffId: selectedSlot.staff_id,
+        appointmentDate: selectedSlot.slot,
+      })
+      if (ok) {
+        // Listo: se limpia la hora elegida para que no se vuelva a enviar.
+        setSelectedSlot(null)
+        setStep(1)
+      }
+    } finally {
+      sendingRef.current = false
+    }
   }
 
   const freeSlots = slots.filter((slot) => slot.available)

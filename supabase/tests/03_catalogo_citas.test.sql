@@ -108,7 +108,7 @@ reset role;
 -- automáticamente hasta que no queda ninguno.
 create temp table test_ctx as select count(*)::int as active_staff from public.staff where active;
 grant select on test_ctx to authenticated;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000002c2');
+-- Varias personas distintas piden las 08:30 (un mismo cliente no puede tener dos citas cruzadas).
 do $$
 declare
   active_staff int;
@@ -117,8 +117,9 @@ begin
   select t.active_staff into active_staff from test_ctx t;
   for i in 1..10 loop
     begin
+      -- Clientes distintos (sin tarjeta): un mismo cliente no puede tener dos citas que se crucen.
       insert into public.appointments (customer_id, client_name, service_type, appointment_date)
-      values ('22222222-0000-0000-0000-000000000002', 'Cliente B', 'Corte', pg_temp.next_monday_at('08:30'));
+      values (null, 'Cliente B' || booked, 'Corte', pg_temp.next_monday_at('08:30'));
       booked := booked + 1;
     exception when others then
       exit;
