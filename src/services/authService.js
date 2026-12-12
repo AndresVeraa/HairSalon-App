@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
+import { getCaptchaToken } from './captcha'
 
 const requireSupabase = () => {
   if (!isSupabaseConfigured || !supabase) {
@@ -7,10 +8,17 @@ const requireSupabase = () => {
   return supabase
 }
 
+// Mensaje claro cuando Supabase rechaza la verificación de seguridad.
+const friendly = (error) =>
+  /captcha/i.test(error?.message || '')
+    ? new Error('No pudimos comprobar que eres una persona. Recarga la página e inténtalo otra vez.')
+    : error
+
 export async function signIn({ email, password }) {
   const client = requireSupabase()
-  const { data, error } = await client.auth.signInWithPassword({ email, password })
-  if (error) throw error
+  const captchaToken = await getCaptchaToken()
+  const { data, error } = await client.auth.signInWithPassword({ email, password, options: { captchaToken } })
+  if (error) throw friendly(error)
   return data
 }
 
@@ -33,15 +41,16 @@ export async function consumeEmailLink() {
 
 export async function requestClientMagicLink(email, { allowSignUp = true } = {}) {
   const client = requireSupabase()
+  const captchaToken = await getCaptchaToken()
   const { error } = await client.auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: allowSignUp, emailRedirectTo: window.location.origin },
+    options: { shouldCreateUser: allowSignUp, emailRedirectTo: window.location.origin, captchaToken },
   })
   if (error) {
     if (!allowSignUp && /signups not allowed|user not found/i.test(error.message)) {
       throw new Error('No encontramos una Wallet con ese correo. Si es tu primer acceso, escanea tu tarjeta.')
     }
-    throw error
+    throw friendly(error)
   }
 }
 
@@ -70,20 +79,27 @@ export async function createEnrollmentInvitation({
 // dueña la enlace en Ajustes › Equipo.
 export async function signUpStaff({ name, email, password }) {
   const client = requireSupabase()
+  const captchaToken = await getCaptchaToken()
   const { error } = await client.auth.signUp({
     email: email.trim().toLowerCase(),
     password,
-    options: { emailRedirectTo: window.location.origin, data: { full_name: name?.trim() || '', team: true } },
+    options: {
+      emailRedirectTo: window.location.origin,
+      data: { full_name: name?.trim() || '', team: true },
+      captchaToken,
+    },
   })
-  if (error) throw error
+  if (error) throw friendly(error)
 }
 
 export async function requestPasswordReset(email) {
   const client = requireSupabase()
+  const captchaToken = await getCaptchaToken()
   const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
     redirectTo: window.location.origin,
+    captchaToken,
   })
-  if (error) throw error
+  if (error) throw friendly(error)
 }
 
 export async function updatePassword(password) {
