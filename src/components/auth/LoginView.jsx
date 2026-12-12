@@ -7,6 +7,7 @@ import GoldDust from '../effects/GoldDust'
 import BrandMark from '../brand/BrandMark'
 import Onboarding from './Onboarding'
 import { tourDone } from '../../utils/tour'
+import { rememberPendingGender } from '../../utils/gender'
 
 const QrScanner = lazy(() => import('../loyalty/QrScanner'))
 
@@ -77,6 +78,7 @@ export default function LoginView({
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [alias, setAlias] = useState('')
+  const [gender, setGender] = useState('')
   // Campo trampa: invisible para personas; si llega lleno, es un bot.
   const [website, setWebsite] = useState('')
   const [password, setPassword] = useState('')
@@ -398,7 +400,7 @@ export default function LoginView({
         {back()}
         {heading('Crear cuenta')}
         <p className="mt-2 text-[17px] leading-relaxed text-[#3f3a33]">
-          Llena estos 3 datos. Solo se hace una vez y empiezas con 10 puntos de regalo.
+          Llena estos 4 datos. Solo se hace una vez y empiezas con 10 puntos de regalo.
         </p>
         <form
           className="mt-6 space-y-5"
@@ -409,6 +411,11 @@ export default function LoginView({
               setStep('sent')
               return
             }
+            if (!gender) {
+              setNotice('Falta el punto 4: toca «Hombre», «Mujer» o «Prefiero no responder».')
+              return
+            }
+            rememberPendingGender(gender)
             sendLink({ mode: 'create', token: newCardToken, name, email, phone, alias })
           }}
         >
@@ -455,6 +462,34 @@ export default function LoginView({
               Ahí te llega un correo para activar tu tarjeta.
             </span>
           </label>
+          <fieldset>
+            <legend className="text-base font-bold text-[#121212]">4. ¿Eres…?</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[
+                ['hombre', 'Hombre'],
+                ['mujer', 'Mujer'],
+                ['sin_dato', 'Prefiero no responder'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={gender === value}
+                  onClick={() => {
+                    setGender(value)
+                    setNotice('')
+                  }}
+                  className={`min-h-[52px] rounded-2xl border-2 px-3 text-[16px] font-extrabold ${
+                    value === 'sin_dato' ? 'col-span-2' : ''
+                  } ${gender === value ? 'border-[#121212] bg-[#121212] text-[#f7f2ea]' : 'border-[#e2d8c8] bg-white text-[#121212]'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="mt-1 block text-[15px] text-[#3f3a33]">
+              Así te mostramos primero los servicios que más se piden.
+            </span>
+          </fieldset>
           <label className="block text-base font-bold text-[#121212]">
             ¿Cómo te dicen en el salón? <span className="font-normal text-[#3f3a33]">(si quieres)</span>
             <input
@@ -475,6 +510,7 @@ export default function LoginView({
             onChange={(event) => setWebsite(event.target.value)}
             className="absolute -left-[9999px] h-px w-px opacity-0"
           />
+          {noticeBox}
           <button type="submit" disabled={sending || loading} className={primaryButton}>
             {sending ? 'Creando…' : 'Crear cuenta'}
           </button>

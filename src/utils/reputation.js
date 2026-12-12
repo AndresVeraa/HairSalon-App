@@ -31,3 +31,10 @@ export const checkInFrom = (appointment) => new Date(whenOf(appointment).getTime
 // Una cita de un día anterior ya no admite «Llegó»: se cierra con «No vino» o «Cerrar sin cobrar».
 export const isPastDay = (appointment) => getBusinessDateKey(whenOf(appointment)) < getBusinessDateKey()
 export const canCheckIn = (appointment, now = new Date()) => !isPastDay(appointment) && checkInFrom(appointment) <= now
+
+// Detalles que el cliente dejó al pedir la cita (cabello y nota), en una línea.
+const HAIR_TEXT = { corto: 'cabello corto', medio: 'cabello a los hombros', largo: 'cabello largo' }
+export const clientDetailsText = (appointment) =>
+  [HAIR_TEXT[appointment?.hair_length], appointment?.client_note ? `«${appointment.client_note}»` : '']
+    .filter(Boolean)
+    .join(' · ')

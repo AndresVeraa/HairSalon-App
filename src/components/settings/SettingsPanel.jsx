@@ -256,7 +256,8 @@ export default function SettingsPanel({
       {tab === 'servicios' && (
         <section className="space-y-3" aria-label="Servicios">
           <p className="text-sm text-[#5a534a]">
-            El precio se usa al cobrar en dos toques; la duración bloquea la agenda y los puntos se suman al cobrar.
+            El precio se usa al cobrar; la duración bloquea la agenda y los puntos se suman al cobrar. «Se muestra
+            primero a» solo ordena la lista del cliente: todos pueden pedir cualquier servicio.
           </p>
           {catalog.map((item, index) => (
             <div
@@ -313,6 +314,41 @@ export default function SettingsPanel({
                   />
                 </label>
               </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className={labelClass}>
+                  Se muestra primero a
+                  <select
+                    value={item.audience || 'todos'}
+                    onChange={(event) => updateService(index, { audience: event.target.value })}
+                    className={inputClass}
+                  >
+                    <option value="todos">Todos</option>
+                    <option value="hombre">Hombres</option>
+                    <option value="mujer">Mujeres</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 self-end rounded-xl bg-[#f7f2ea] px-3 py-3 text-sm font-bold">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 accent-[#121212]"
+                    checked={item.priceMode === 'segun_cabello'}
+                    onChange={(event) =>
+                      updateService(index, { priceMode: event.target.checked ? 'segun_cabello' : 'fijo' })
+                    }
+                  />
+                  El precio depende del cabello
+                </label>
+              </div>
+              <label className={`${labelClass} mt-2 block`}>
+                Explicación corta para el cliente
+                <input
+                  value={item.description || ''}
+                  maxLength={140}
+                  onChange={(event) => updateService(index, { description: event.target.value })}
+                  placeholder="Ej: Alisa y quita el frizz por varias semanas."
+                  className={inputClass}
+                />
+              </label>
             </div>
           ))}
           <div className="flex gap-2">

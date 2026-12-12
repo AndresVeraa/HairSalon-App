@@ -9,6 +9,7 @@ import NewPasswordView from './components/auth/NewPasswordView'
 import { parseCardScan } from './utils/cardLinks'
 import { calculateDailyCash, calculateStaffSettlement } from './utils/settlementCalculations'
 import { normalizeSettings, readSettings, settingsFromRemote, SETTINGS_STORAGE_KEY } from './utils/salonSettings'
+import { PENDING_GENDER_KEY, readPendingGender } from './utils/gender'
 import { calculateDateRangeStats } from './utils/statsCalculations'
 import { getBusinessDateKey, getBusinessMonthStart } from './utils/businessTime'
 import { downloadCsvReport, downloadExcelReport, printPdfReport } from './utils/reportExports'
@@ -68,6 +69,7 @@ import {
   getCustomerReputations,
   markAppointmentArrived,
   closeOpenAppointment,
+  setMyGender,
   getBookingRules,
   getAppointmentStatus,
   getSalonAlerts,
@@ -1134,6 +1136,26 @@ export default function App() {
     }
   }
 
+  // Sexo del cliente (ordena los servicios). Se guarda una vez; si lo eligió al registrarse,
+  // se aplica solo al entrar por primera vez.
+  const saveMyGender = async (gender) => {
+    await setMyGender(gender)
+    try {
+      window.localStorage.removeItem(PENDING_GENDER_KEY)
+    } catch {
+      // sin almacenamiento local
+    }
+    setCustomers((current) => current.map((item, index) => (index === 0 ? { ...item, gender } : item)))
+  }
+
+  const myGender = role === 'client' ? customers[0]?.gender : 'n/a'
+  const myCustomerId = role === 'client' ? customers[0]?.id : null
+  useEffect(() => {
+    if (!isSupabaseConfigured || !myCustomerId || myGender) return
+    const pending = readPendingGender()
+    if (pending) saveMyGender(pending).catch(() => {})
+  }, [myCustomerId, myGender])
+
   const clientBookingRef = useRef(false)
   const handleClientAppointment = async (details) => {
     if (clientBookingRef.current) return false
@@ -1478,10 +1500,10 @@ export default function App() {
                 customer={customers[0]}
                 serviceTypes={effectiveSettings.serviceTypes}
                 serviceCatalog={effectiveSettings.serviceCatalog}
-                serviceHistory={customerServiceHistory}
                 loadAvailability={loadAppointmentAvailability}
                 loadStaff={listBookableStaff}
                 onSubmit={handleClientAppointment}
+                onSaveGender={isSupabaseConfigured ? saveMyGender : undefined}
                 loading={appointmentLoading}
                 message={appointmentMessage}
               />

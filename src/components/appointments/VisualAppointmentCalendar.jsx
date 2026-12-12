@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, MessageCircle, Plus } from 'lucide-react'
 import SlotPicker from './SlotPicker'
 import ReputationChip from './ReputationChip'
-import { canCheckIn, checkInFrom, isPastDay } from '../../utils/reputation'
+import { canCheckIn, checkInFrom, clientDetailsText, isPastDay } from '../../utils/reputation'
 import {
   addBusinessDays,
   BUSINESS_TIME_ZONE,
@@ -252,6 +252,9 @@ export default function VisualAppointmentCalendar({
                     {pending ? 'por confirmar' : status.toLowerCase()}
                     {appointment.auto_confirmed && !pending ? ' · se confirmó sola' : ''}
                   </span>
+                  {clientDetailsText(appointment) && (
+                    <span className="mt-0.5 block text-xs text-[#3f3a33]">{clientDetailsText(appointment)}</span>
+                  )}
                   {reputations[appointment.customer_id] && !closed && (
                     <span className="mt-1 block">
                       <ReputationChip reputation={reputations[appointment.customer_id]} detailed />

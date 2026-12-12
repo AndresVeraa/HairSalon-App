@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import ReputationChip from '../appointments/ReputationChip'
-import { arrivedOnTime, canCheckIn, checkInFrom } from '../../utils/reputation'
+import { arrivedOnTime, canCheckIn, checkInFrom, clientDetailsText } from '../../utils/reputation'
 import { BUSINESS_TIME_ZONE, getBusinessDateKey } from '../../utils/businessTime'
 
 const timeOf = (value) =>
@@ -130,6 +130,11 @@ export default function TodayAttendance({
                       {item.type || item.service_type} · {item.staffName || 'Cualquier profesional'}
                       {item.auto_confirmed ? ' · se confirmó sola' : ''}
                     </span>
+                    {clientDetailsText(item) && (
+                      <span className="mt-1 block rounded-lg bg-white px-2 py-1 text-[13px] font-bold text-[#3f3a33]">
+                        {clientDetailsText(item)}
+                      </span>
+                    )}
                     {old && (
                       <span className="mt-1 block rounded-lg bg-[#fbeae6] px-2 py-1 text-[13px] font-bold text-[#8a2a1b]">
                         Quedó abierta del {dayOf(whenOf(item))}. Ciérrala con uno de estos botones.
@@ -236,6 +241,25 @@ export default function TodayAttendance({
                               }
                             >
                               No vino
+                            </button>
+                          )}
+                          {!past && (
+                            <button
+                              type="button"
+                              disabled={loading}
+                              className={light}
+                              onClick={() =>
+                                window.confirm(
+                                  `¿Cancelar la cita de ${name}? Úsalo si el cliente avisó o pidió otro servicio. No afecta su reputación.`,
+                                ) &&
+                                act(
+                                  item,
+                                  (x) => onClose?.(x, 'sin_cobrar'),
+                                  `Listo: la cita de ${name} quedó cancelada.`,
+                                )
+                              }
+                            >
+                              Cancelar
                             </button>
                           )}
                         </>

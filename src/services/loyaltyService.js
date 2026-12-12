@@ -137,11 +137,15 @@ export async function createAppointment({
   appointmentDate,
   staffId = null,
   durationMinutes = 60,
+  hairLength = null,
+  clientNote = null,
 }) {
   const client = requireSupabase()
   const { data, error } = await client
     .from('appointments')
     .insert({
+      hair_length: hairLength || null,
+      client_note: clientNote?.trim() ? clientNote.trim().slice(0, 300) : null,
       customer_id: customerId || null,
       client_name: clientName.trim(),
       service_type: serviceType,
@@ -181,7 +185,7 @@ export async function listServiceTypes() {
   const client = requireSupabase()
   const { data, error } = await client
     .from('service_types')
-    .select('name, duration_minutes, points, price, active, sort_order')
+    .select('name, duration_minutes, points, price, active, sort_order, audience, price_mode, description')
     .order('sort_order')
     .order('name')
   if (error) throw error
@@ -233,6 +237,9 @@ export async function saveSalonConfiguration({ staff, serviceCatalog }, previous
     price: Number(item.price) || 0,
     active: item.active !== false,
     sort_order: (index + 1) * 10,
+    audience: item.audience || 'todos',
+    price_mode: item.priceMode || 'fijo',
+    description: item.description?.trim() || null,
   }))
   const keptNames = new Set(rows.map((row) => row.name))
   for (const removed of previous.serviceCatalog.filter((item) => !keptNames.has(item.name))) {
@@ -612,6 +619,8 @@ export async function getCustomerReputations(customerIds) {
 }
 export const markAppointmentArrived = (appointmentId) =>
   rpcOrThrow('mark_appointment_arrived', { p_appointment_id: appointmentId })
+// Sexo del cliente: solo ordena los servicios («Para ti» primero).
+export const setMyGender = (gender) => rpcOrThrow('set_my_gender', { p_gender: gender })
 export const closeOpenAppointment = (appointmentId, outcome) =>
   rpcOrThrow('close_open_appointment', { p_appointment_id: appointmentId, p_outcome: outcome })
 export const runAppointmentRules = () => rpcOrThrow('run_appointment_rules')

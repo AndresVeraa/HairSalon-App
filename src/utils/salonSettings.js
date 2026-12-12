@@ -19,6 +19,9 @@ export const buildCatalogEntry = (name, overrides = {}) => ({
   points: POINT_RULES[name] ?? 10,
   price: 0,
   active: true,
+  audience: 'todos',
+  priceMode: 'fijo',
+  description: '',
   ...overrides,
 })
 
@@ -79,6 +82,9 @@ export const settingsFromRemote = ({ staff = [], serviceTypes = [], promotionSta
       price: Number(item.price) || 0,
       active: item.active !== false,
       sortOrder: item.sort_order,
+      audience: item.audience || 'todos',
+      priceMode: item.price_mode || 'fijo',
+      description: item.description || '',
     })),
   })
 
