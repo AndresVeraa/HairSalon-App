@@ -11,8 +11,7 @@ const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 const TIMEOUT_MS = 30000
 
 let scriptPromise = null
-let widgetId = null
-let pending = null
+let busy = null
 
 function loadScript() {
   if (window.turnstile) return Promise.resolve()
@@ -32,57 +31,48 @@ function loadScript() {
   return scriptPromise
 }
 
-// Contenedor fijo abajo: solo se ve si Cloudflare necesita que la persona toque la casilla.
-function container() {
-  let box = document.getElementById('hs-captcha')
-  if (!box) {
-    box = document.createElement('div')
-    box.id = 'hs-captcha'
+// Cada llamada crea un widget nuevo, espera su token y lo quita. Es invisible: solo aparece
+// una casilla abajo si Cloudflare necesita que la persona confirme.
+function solve() {
+  return new Promise((resolve, reject) => {
+    const box = document.createElement('div')
     box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999'
     document.body.appendChild(box)
-  }
-  return box
-}
-
-function settle(error, token) {
-  if (!pending) return
-  const { resolve, reject, timer } = pending
-  pending = null
-  clearTimeout(timer)
-  if (error) reject(error)
-  else resolve(token)
-}
-
-function ensureWidget() {
-  if (widgetId !== null) return widgetId
-  widgetId = window.turnstile.render(container(), {
-    sitekey: TURNSTILE_SITE_KEY,
-    execution: 'execute',
-    appearance: 'interaction-only',
-    language: 'es',
-    callback: (token) => settle(null, token),
-    'error-callback': () => {
-      settle(new Error('La verificación de seguridad falló. Inténtalo otra vez.'))
-      return true
-    },
-    'expired-callback': () => window.turnstile.reset(widgetId),
+    let id = null
+    const finish = (error, token) => {
+      clearTimeout(timer)
+      setTimeout(() => {
+        try {
+          if (id !== null) window.turnstile.remove(id)
+        } catch {
+          // el widget ya no existe
+        }
+        box.remove()
+      }, 0)
+      if (error) reject(error)
+      else resolve(token)
+    }
+    const timer = setTimeout(
+      () => finish(new Error('La verificación de seguridad tardó demasiado. Inténtalo otra vez.')),
+      TIMEOUT_MS,
+    )
+    id = window.turnstile.render(box, {
+      sitekey: TURNSTILE_SITE_KEY,
+      appearance: 'interaction-only',
+      language: 'es',
+      callback: (token) => finish(null, token),
+      'error-callback': () => {
+        finish(new Error('La verificación de seguridad falló. Recarga la página e inténtalo otra vez.'))
+        return true
+      },
+    })
   })
-  return widgetId
 }
 
 // Devuelve un token nuevo (cada token sirve una sola vez). Sin clave configurada, no hace nada.
 export async function getCaptchaToken() {
   if (!TURNSTILE_SITE_KEY || typeof window === 'undefined') return undefined
   await loadScript()
-  if (pending) settle(new Error('Se canceló la verificación anterior.'))
-  const id = ensureWidget()
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => settle(new Error('La verificación de seguridad tardó demasiado. Inténtalo otra vez.')),
-      TIMEOUT_MS,
-    )
-    pending = { resolve, reject, timer }
-    window.turnstile.reset(id)
-    window.turnstile.execute(id)
-  })
+  if (!busy) busy = solve().finally(() => (busy = null))
+  return busy
 }
