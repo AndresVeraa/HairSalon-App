@@ -8,7 +8,7 @@ const isLocal = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.te
 export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (isLocal ? '' : PRODUCTION_SITE_KEY)
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-const TIMEOUT_MS = 30000
+const TIMEOUT_MS = 12000
 
 let scriptPromise = null
 let busy = null
@@ -70,9 +70,16 @@ function solve() {
 }
 
 // Devuelve un token nuevo (cada token sirve una sola vez). Sin clave configurada, no hace nada.
+// Si la verificación no responde, se sigue sin token: Supabase decide. Así un problema de
+// Cloudflare nunca deja a un cliente sin poder entrar mientras la protección no esté activa.
 export async function getCaptchaToken() {
   if (!TURNSTILE_SITE_KEY || typeof window === 'undefined') return undefined
-  await loadScript()
-  if (!busy) busy = solve().finally(() => (busy = null))
-  return busy
+  try {
+    await loadScript()
+    if (!busy) busy = solve().finally(() => (busy = null))
+    return await busy
+  } catch (error) {
+    console.warn('[captcha]', error.message)
+    return undefined
+  }
 }
