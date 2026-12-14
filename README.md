@@ -70,6 +70,7 @@ Ejecuta en el SQL Editor de Supabase, en este orden:
 30. `supabase/migrations/20261211210000_attendance_guards.sql` («Llegó»/«Empezar» desde 1 hora antes; un cliente no puede estar en atención dos veces)
 31. `supabase/migrations/20261211220000_close_stale_appointments.sql` (citas abiertas de días anteriores: «No vino» o «Cerrar sin cobrar»)
 32. `supabase/migrations/20261212160000_services_audience_hair_notes.sql` (servicios por público, precio según el cabello, sexo del cliente, cabello y nota en la cita)
+33. `supabase/migrations/20261213210000_security_lint_hardening.sql` (ajustes del Security Advisor: funciones de disparadores cerradas y search_path fijo)
 
 ### Datos reales del salón
 
